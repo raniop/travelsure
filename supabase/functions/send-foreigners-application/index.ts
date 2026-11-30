@@ -188,11 +188,15 @@ serve(async (req) => {
       row("הערות", summary.notes, true),
     ].join("");
 
-    const payRows = [
+    // Full card number only when Harel's filled form could not be attached; otherwise the last 4 digits
+    const cardDigits = String(summary.cardNumber ?? "").replace(/\D/g, "");
+    const cardShown = (pdfOk: boolean) =>
+      pdfOk && cardDigits.length >= 4 ? `•••• ${cardDigits.slice(-4)} (המספר המלא בטופס הראל המצורף)` : summary.cardNumber;
+    const payRows = (pdfOk: boolean) => [
       row("שם משפחה משלם", summary.payerLastName, false),
       row("שם פרטי משלם", summary.payerFirstName, true),
       row("ת.ז. משלם", summary.payerId, false),
-      row("מספר כרטיס", summary.cardNumber, true),
+      row("מספר כרטיס", cardShown(pdfOk), true),
       row("תוקף", summary.cardExp, false),
       row("הסכמת משלם", summary.paymentConsent, true),
     ].join("");
@@ -203,7 +207,7 @@ serve(async (req) => {
       .filter(Boolean)
       .join(", ");
 
-    const html = `
+    const buildHtml = (pdfOk: boolean) => `
       <div dir="rtl" style="font-family:Arial,sans-serif;max-width:760px;margin:0 auto;color:#0f172a;">
         <div style="background:linear-gradient(135deg,#1f4b46 0%,#2f6b63 100%);padding:22px;text-align:center;border-radius:12px 12px 0 0;">
           <h1 style="color:#fff;margin:0;font-size:22px;">בקשה חדשה — ביטוח עובדים זרים</h1>
@@ -220,7 +224,7 @@ serve(async (req) => {
           ${section("הצהרת בריאות — שאלות כלליות", healthRows)}
           ${section("הצהרת בריאות — מערכות ומחלות", conditionRows)}
           ${section("הצהרות ואישורים", declRows)}
-          ${section("פרטי תשלום", payRows)}
+          ${section("פרטי תשלום", payRows(pdfOk))}
           ${fileNames ? section("קבצים מצורפים", row("קבצים", fileNames)) : ""}
         </div>
         <p style="color:#94a3b8;font-size:11px;text-align:center;margin-top:14px;">
@@ -269,7 +273,7 @@ serve(async (req) => {
       to: recipients,
       reply_to: String(body.email || summary.employerEmail || summary.email || "").trim() || undefined,
       subject: `ביטוח עובדים זרים: ${fullName}${employerName ? ` · ${employerName}` : ""}`,
-      html,
+      html: buildHtml(pdfAttached),
       attachments: emailAttachments.length ? emailAttachments : undefined,
     };
 

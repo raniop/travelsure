@@ -38,6 +38,17 @@ const section = (title: string, rowsHtml: string) => {
 type Pair = [string, unknown];
 const rowsOf = (pairs: Pair[]) => pairs.map(([label, value], i) => row(label, value, i % 2 === 1)).join("");
 
+/** In the email body the card shows only its last 4 digits; the full number is in Harel's attached form. */
+const maskCard = (pairs: Pair[], pdfOk: boolean): Pair[] =>
+  pdfOk
+    ? pairs.map(([label, value]) => {
+        if (label !== "מספר כרטיס") return [label, value];
+        const digits = String(value ?? "").replace(/\D/g, "");
+        return [label, digits.length >= 4 ? `•••• ${digits.slice(-4)} (המספר המלא בטופס הראל המצורף)` : value];
+      })
+    : pairs;
+
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (req.method !== "POST") {
@@ -75,7 +86,8 @@ serve(async (req) => {
     const formLang = String(formData.formLanguage || "he");
     const lang = formLang === "en" ? "אנגלית" : formLang === "ru" ? "רוסית" : "עברית";
 
-    const html = `
+    // Built after the PDF: the full card number stays in the email only when the form could not be attached
+    const buildHtml = (pdfOk: boolean) => `
       <div dir="rtl" style="font-family:Arial,sans-serif;max-width:760px;margin:0 auto;color:#0f172a;">
         <div style="background:#000144;padding:22px;text-align:center;border-radius:12px 12px 0 0;">
           <h1 style="color:#fff;margin:0;font-size:22px;">בקשה חדשה — ביטוח תיירים בישראל</h1>
@@ -90,7 +102,7 @@ serve(async (req) => {
           ${section("הצהרת בריאות", rowsOf(summary.health || []))}
           ${section("הרחבות וכתבי שירות", rowsOf(summary.riders || []))}
           ${section("הצהרות וחתימה", rowsOf(summary.declarations || []))}
-          ${section("פרטי תשלום", rowsOf(summary.payment || []))}
+          ${section("פרטי תשלום", rowsOf(maskCard(summary.payment || [], pdfOk)))}
           ${fileNames ? section("קבצים מצורפים", row("קבצים", fileNames)) : ""}
         </div>
         <p style="color:#94a3b8;font-size:11px;text-align:center;margin-top:14px;">נשלח מטופס /tourists באתר TravelSure</p>
@@ -127,7 +139,7 @@ serve(async (req) => {
       to: recipients,
       reply_to: String(body.email || "").trim() || undefined,
       subject: `ביטוח תיירים: ${fullName}`,
-      html,
+      html: buildHtml(pdfAttached),
       attachments: emailAttachments.length ? emailAttachments : undefined,
     };
     const send = (payload: unknown) =>
