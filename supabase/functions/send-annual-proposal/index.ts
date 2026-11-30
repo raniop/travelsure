@@ -73,6 +73,9 @@ serve(async (req) => {
     }
 
     const plan = String(formData.plan || "") === "extended" ? "שנתית מורחבת" : "שנתית";
+    // which travel agency sent the customer (the agency's link ?aff=, or what the customer typed); "" = came directly
+    const agencyLabel = String(body.agencyLabel || "").trim().slice(0, 200);
+    const agencyBox = `<div style="margin:0 0 14px;padding:10px 14px;border-radius:10px;font-size:15px;background:${agencyLabel ? "#E8F7EE" : "#F1F5F9"};border:1px solid ${agencyLabel ? "#00A247" : "#CBD5E1"};"><strong>סוכן נסיעות:</strong> ${agencyLabel ? escapeHtml(agencyLabel) : "ללא · הלקוח הגיע ישירות"}</div>`;
     const files = Array.isArray(body.attachments) ? body.attachments : [];
     const fileNames = files
       .map((f: Record<string, unknown>) => String(f.filename || f.name || ""))
@@ -87,6 +90,7 @@ serve(async (req) => {
           <p style="color:#bfe9cf;margin:8px 0 0;font-size:13px;">TravelSure / אופיר ושות׳ · הראל First Class לאנשי עסקים</p>
         </div>
         <div style="background:#fff;padding:20px 18px 28px;border:1px solid #e2e8f0;border-top:0;border-radius:0 0 12px 12px;">
+          ${agencyBox}
           <p style="margin:0 0 12px;font-size:14px;color:#334155;">
             התקבלה בקשה דיגיטלית לפוליסה שנתית. מצורף טופס ההצעה הרשמי של הראל ממולא.
           </p>
@@ -131,7 +135,7 @@ serve(async (req) => {
       from: RESEND_FROM,
       to: recipients,
       reply_to: String(body.email || formData.email || "").trim() || undefined,
-      subject: `ביטוח נסיעות שנתי (${plan}): ${fullName}`,
+      subject: `ביטוח נסיעות שנתי (${plan}): ${fullName}${agencyLabel ? ` · סוכן: ${agencyLabel}` : ""}`,
       html: buildHtml(pdfAttached),
       attachments: emailAttachments.length ? emailAttachments : undefined,
     };

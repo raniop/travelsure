@@ -468,6 +468,11 @@ const T: Record<string, [string, string]> = {
   "תוקף לא תקין או שפג": ["Invalid or expired date", "Неверный или истёкший срок"],
   "יש להזין 3 ספרות (באמריקן אקספרס 4)": ["Please enter 3 digits (4 for American Express)", "Введите 3 цифры (4 для American Express)"],
   "חובה לאשר": ["You must confirm", "Необходимо подтвердить"],
+  // ---- the travel agency that sent the customer (2026-11-30) ----
+  "סוכן נסיעות:": ["Travel agency:", "Турагентство:"],
+  "דרך איזה סוכן נסיעות הגעתם?": ["Which travel agency referred you?", "Какое турагентство вас направило?"],
+  "(לא חובה)": ["(optional)", "(необязательно)"],
+  "שם סוכנות הנסיעות או הסוכן": ["Name of the travel agency or agent", "Название турагентства или имя агента"],
 };
 
 export type Tr = (he: string, vars?: Record<string, string | number>) => string;

@@ -39,6 +39,7 @@ import {
   type YesNo,
 } from "@/lib/tourists/types";
 import { submitTouristsApplication } from "@/lib/submitTourists";
+import { useAgency } from "@/lib/agency";
 import { TrContext, UI_LANGS, makeTr, useTr, type UiLang } from "@/lib/tourists/i18n";
 import { ArrowLeft, ArrowRight, Check, FileUp, Globe, Loader2, Plane, Plus, Send, ShieldCheck, Trash2, X } from "lucide-react";
 
@@ -142,6 +143,9 @@ const Tourists = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [files, setFiles] = useState<File[]>([]);
   const [isSending, setIsSending] = useState(false);
+  // the travel agency that sent the customer: its link (?aff=) or, without one, what the customer types in the last step
+  const agency = useAgency();
+  const [agencyTyped, setAgencyTyped] = useState("");
 
   const progressSteps = STEPS.filter((s) => s.id !== "intro");
   const progressIndex = Math.max(
@@ -424,7 +428,7 @@ const Tourists = () => {
     setIsSending(true);
     setStep("sending");
     try {
-      await submitTouristsApplication({ ...form, formLanguage: harelLang }, files);
+      await submitTouristsApplication({ ...form, formLanguage: harelLang }, files, { ...agency, typed: agency.aff ? "" : agencyTyped });
       setStep("success");
       toast({ title: tr("הבקשה נשלחה בהצלחה"), description: tr("נחזור אליכם בהקדם.") });
     } catch (err) {
@@ -580,7 +584,7 @@ const Tourists = () => {
       <section className="relative z-20 overflow-x-clip bg-[#000144] text-white">
         <div aria-hidden="true" className="absolute left-[-120px] top-[-160px] h-[360px] w-[360px] rounded-full bg-[#0C1060]" />
         <div className="relative mx-auto max-w-[1200px] px-4 pt-5 text-right sm:px-6" dir="rtl">
-          <AgencyHeader minimal />
+          <AgencyHeader minimal partnerName={agency.name} />
         </div>
         <div className="relative mx-auto flex max-w-[1200px] flex-col gap-3 px-4 pb-8 pt-8 sm:px-6">
           <h1 className="m-0 text-[clamp(30px,4vw,48px)] font-black leading-[1.02] tracking-[-0.01em]">{tr("ביטוח תיירים בישראל")}</h1>
@@ -1098,7 +1102,27 @@ const Tourists = () => {
                   <p>
                     <strong>{tr("טופס הראל:")}</strong> {tr(harelLang === "en" ? "באנגלית" : harelLang === "ru" ? "ברוסית" : "בעברית")}
                   </p>
+                  {agency.aff && (
+                    <p>
+                      <strong>{tr("סוכן נסיעות:")}</strong> {agency.name || `#${agency.aff}`}
+                    </p>
+                  )}
                 </div>
+                {!agency.aff && (
+                  <div className="rounded-[20px] border-2 border-[#E3E7EE] p-5">
+                    <label htmlFor="agency-typed" className="block text-[16px] font-bold text-[#000144]">
+                      {tr("דרך איזה סוכן נסיעות הגעתם?")} <span className="font-medium text-[#46557A]">{tr("(לא חובה)")}</span>
+                    </label>
+                    <Input
+                      id="agency-typed"
+                      value={agencyTyped}
+                      onChange={(e) => setAgencyTyped(e.target.value.slice(0, 120))}
+                      placeholder={tr("שם סוכנות הנסיעות או הסוכן")}
+                      className={`${fieldCls} mt-2`}
+                      style={dirStyle}
+                    />
+                  </div>
+                )}
                 <p className="text-[14px] font-medium text-[#46557A]">{tr("בלחיצה על ״שלח בקשה״ הפרטים יישלחו מסודרים לצוות אופיר ושות׳ להמשך טיפול מול הראל.")}</p>
                 <Button type="button" onClick={handleSubmit} disabled={isSending} className="h-14 w-full rounded-[18px] bg-[#00A247] text-[19px] font-extrabold text-[#000144] hover:bg-[#008C3D]">
                   {isSending ? (

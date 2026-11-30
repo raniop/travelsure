@@ -23,6 +23,7 @@ import {
 import { HEALTH_CONDITION_GROUPS } from "@/lib/foreigners/healthQuestions";
 import type { ForeignersForm, HealthAnswer, Provider, Step, WorkPurpose, YesNo } from "@/lib/foreigners/types";
 import { submitForeignersApplication } from "@/lib/submitForeigners";
+import { useAgency } from "@/lib/agency";
 import {
   ArrowLeft,
   ArrowRight,
@@ -115,6 +116,9 @@ const Foreigners = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [files, setFiles] = useState<File[]>([]);
   const [isSending, setIsSending] = useState(false);
+  // the agency that sent the customer: its link (?aff=) or, without one, what the customer types in the last step
+  const agency = useAgency();
+  const [agencyTyped, setAgencyTyped] = useState("");
 
   const progressSteps = STEPS.filter((s) => s.id !== "intro");
   const progressIndex = Math.max(
@@ -332,7 +336,7 @@ const Foreigners = () => {
     setIsSending(true);
     setStep("sending");
     try {
-      await submitForeignersApplication(form, files);
+      await submitForeignersApplication(form, files, { ...agency, typed: agency.aff ? "" : agencyTyped });
       setStep("success");
       toast({ title: "הבקשה נשלחה בהצלחה", description: "נחזור אליכם בהקדם." });
     } catch (err) {
@@ -439,7 +443,7 @@ const Foreigners = () => {
       <section className="relative z-20 overflow-x-clip bg-[#000144] text-white">
         <div aria-hidden="true" className="absolute left-[-120px] top-[-160px] h-[360px] w-[360px] rounded-full bg-[#0C1060]" />
         <div className="relative mx-auto max-w-[1200px] px-4 pt-5 sm:px-6">
-          <AgencyHeader minimal />
+          <AgencyHeader minimal partnerName={agency.name} />
         </div>
         <div className="relative mx-auto flex max-w-[1200px] flex-col gap-3 px-4 pb-8 pt-8 sm:px-6">
           <h1 className="m-0 text-[clamp(30px,4vw,48px)] font-black leading-[1.02] tracking-[-0.01em]">
@@ -1159,7 +1163,27 @@ const Foreigners = () => {
                     <strong>תשלום:</strong>{" "}
                     {`כרטיס על שם ${form.payerFirstName} ${form.payerLastName}`}
                   </p>
+                  {agency.aff && (
+                    <p>
+                      <strong>סוכן:</strong> {agency.name || `#${agency.aff}`}
+                    </p>
+                  )}
                 </div>
+                {!agency.aff && (
+                  <div className="rounded-[20px] border-2 border-[#E3E7EE] p-5">
+                    <label htmlFor="agency-typed" className="block text-[16px] font-bold text-[#000144]">
+                      דרך איזה סוכן או סוכנות הגעתם? <span className="font-medium text-[#46557A]">(לא חובה)</span>
+                    </label>
+                    <Input
+                      id="agency-typed"
+                      value={agencyTyped}
+                      onChange={(e) => setAgencyTyped(e.target.value.slice(0, 120))}
+                      placeholder="שם הסוכנות או הסוכן"
+                      className={`${fieldCls} mt-2 text-right`}
+                      style={{ direction: "rtl", textAlign: "right" }}
+                    />
+                  </div>
+                )}
                 <p className="text-[14px] font-medium text-[#46557A]">
                   בלחיצה על ״שלח בקשה״ הפרטים יישלחו מסודרים לצוות אופיר ושות׳ להמשך טיפול מול הראל.
                 </p>

@@ -1,5 +1,6 @@
 import { Q21_OPTIONS } from "@/lib/travelProposal/healthQuestions";
 import { PLAN_LABELS, periodEnd, type AnnualForm, type YesNo } from "@/lib/annual/form";
+import { agencyPayload, type AgencyInfo } from "@/lib/agency";
 
 const STAFF_NOTIFY = ["rani@ophirins.co.il", "eli@ophirins.co.il", "hadar@ophirins.co.il", "ophir@ophirins.co.il"] as const;
 
@@ -98,7 +99,8 @@ const toPlainText = (summary: ReturnType<typeof buildSummary>) =>
     .map(([title, rows]) => [`== ${title}`, ...rows.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`)].join("\n"))
     .join("\n\n");
 
-export async function submitAnnualApplication(form: AnnualForm, files: File[]) {
+export async function submitAnnualApplication(form: AnnualForm, files: File[], agency?: AgencyInfo) {
+  const ag = agencyPayload(agency);
   const name = `${form.firstName} ${form.lastName}`.trim();
   const summary = buildSummary(form);
   const attachments = await Promise.all(
@@ -117,8 +119,9 @@ export async function submitAnnualApplication(form: AnnualForm, files: File[]) {
     idNumber: form.idNumber,
     email: form.email,
     phone: form.mobile,
-    subject: `ביטוח נסיעות שנתי (${PLAN_LABELS[form.plan]}): ${name}`,
-    message: toPlainText(summary),
+    subject: `ביטוח נסיעות שנתי (${PLAN_LABELS[form.plan]}): ${name}${ag.agencyLabel ? ` · סוכן: ${ag.agencyLabel}` : ""}`,
+    message: (ag.agencyLabel ? `הגיע דרך: ${ag.agencyLabel}\n\n` : "") + toPlainText(summary),
+    ...ag,
     notify: [...STAFF_NOTIFY],
     annualPayload: summary,
     // Structured form for filling Harel's official PDF (edge function)

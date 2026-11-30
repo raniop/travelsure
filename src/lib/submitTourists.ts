@@ -9,6 +9,7 @@ import {
 } from "@/lib/tourists/formDefaults";
 import type { TouristRole, TouristsForm } from "@/lib/tourists/types";
 import { makeTr } from "@/lib/tourists/i18n";
+import { agencyPayload, type AgencyInfo } from "@/lib/agency";
 
 const STAFF_NOTIFY = ["rani@ophirins.co.il", "eli@ophirins.co.il", "ophir@ophirins.co.il"] as const;
 
@@ -148,7 +149,8 @@ const toPlainText = (summary: ReturnType<typeof buildReadable>) =>
     ).map(([title, rows]) => [`== ${title}`, ...rows.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`)].join("\n")),
   ].join("\n\n");
 
-export async function submitTouristsApplication(form: TouristsForm, files: File[]) {
+export async function submitTouristsApplication(form: TouristsForm, files: File[], agency?: AgencyInfo) {
+  const ag = agencyPayload(agency);
   const main = form.travelers.find((t) => t.role === "main") || form.travelers[0];
   const name = travelerName(main);
   const summary = buildReadable(form);
@@ -169,8 +171,9 @@ export async function submitTouristsApplication(form: TouristsForm, files: File[
     email: form.email,
     phone: form.mobile,
     passportNo: main.passportNo,
-    subject: `ביטוח תיירים: ${name}`,
-    message: toPlainText(summary),
+    subject: `ביטוח תיירים: ${name}${ag.agencyLabel ? ` · סוכן: ${ag.agencyLabel}` : ""}`,
+    message: (ag.agencyLabel ? `הגיע דרך: ${ag.agencyLabel}\n\n` : "") + toPlainText(summary),
+    ...ag,
     notify: [...STAFF_NOTIFY],
     touristsPayload: summary,
     // Structured form for filling Harel's official PDF (edge function)

@@ -4,6 +4,7 @@ import {
   WORK_PURPOSE_LABELS,
 } from "@/lib/foreigners/formDefaults";
 import type { ForeignersForm } from "@/lib/foreigners/types";
+import { agencyPayload, type AgencyInfo } from "@/lib/agency";
 
 const STAFF_NOTIFY = ["rani@ophirins.co.il", "eli@ophirins.co.il", "ophir@ophirins.co.il"] as const;
 
@@ -121,7 +122,8 @@ const buildReadablePayload = (form: ForeignersForm) => {
   };
 };
 
-export async function submitForeignersApplication(form: ForeignersForm, files: File[]) {
+export async function submitForeignersApplication(form: ForeignersForm, files: File[], agency?: AgencyInfo) {
+  const ag = agencyPayload(agency);
   const { workerName, summary } = buildReadablePayload(form);
 
   const attachments = await Promise.all(
@@ -145,8 +147,9 @@ export async function submitForeignersApplication(form: ForeignersForm, files: F
     fullName: workerName,
     email: form.email || form.employerEmail,
     phone: form.mobile || form.phone || form.employerMobile,
-    subject: `ביטוח עובדים זרים: ${workerName}`,
-    message: `בקשה דיגיטלית לביטוח עובדים זרים עבור ${workerName}, מעסיק: ${form.employerName}, דרכון: ${form.passportNo}`,
+    subject: `ביטוח עובדים זרים: ${workerName}${ag.agencyLabel ? ` · סוכן: ${ag.agencyLabel}` : ""}`,
+    message: `בקשה דיגיטלית לביטוח עובדים זרים עבור ${workerName}, מעסיק: ${form.employerName}, דרכון: ${form.passportNo}${ag.agencyLabel ? `\nהגיע דרך: ${ag.agencyLabel}` : ""}`,
+    ...ag,
     employerName: form.employerName,
     passportNo: form.passportNo,
     notify: [...STAFF_NOTIFY],
