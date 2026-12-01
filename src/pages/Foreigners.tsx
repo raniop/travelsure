@@ -336,7 +336,7 @@ const Foreigners = () => {
     setIsSending(true);
     setStep("sending");
     try {
-      await submitForeignersApplication(form, files, { ...agency, typed: agency.aff ? "" : agencyTyped });
+      await submitForeignersApplication(form, files, { ...agency, typed: agency.known ? "" : agencyTyped });
       setStep("success");
       toast({ title: "הבקשה נשלחה בהצלחה", description: "נחזור אליכם בהקדם." });
     } catch (err) {
@@ -1169,7 +1169,7 @@ const Foreigners = () => {
                     </p>
                   )}
                 </div>
-                {!agency.aff && (
+                {!agency.known && (
                   <div className="rounded-[20px] border-2 border-[#E3E7EE] p-5">
                     <label htmlFor="agency-typed" className="block text-[16px] font-bold text-[#000144]">
                       דרך איזה סוכן או סוכנות הגעתם? <span className="font-medium text-[#46557A]">(לא חובה)</span>

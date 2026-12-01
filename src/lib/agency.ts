@@ -8,13 +8,15 @@ import { fetchShatapName } from "@/lib/purchase/harel";
  *   ag  = its agent number in Olamit - for a branch without a site user of its own (e.g. the אופיר טורס branches under 569) the link
  *         carries the main agent's aff + the branch's own ag, so the office still knows the branch.
  *   travelsure.co.il/tourists?aff=1810&ag=1123 · /foreigners?... · /annual?...
+ *   An agency that has no site user at all (Rani 2026-12-01: 343 agencies, e.g. איסתא פולין, אמקס) gets ?ag= alone:
+ *   travelsure.co.il/tourists?ag=36 -> the office email says "סוכן 36 בעולמית".
  * Both are kept in the browser for 30 days, so a customer who opens the link and comes back later still counts for the agency.
  * Without a link the form asks (optional) which agency sent them - free text, because the partner list holds private people's names.
  */
 const KEY = "ts_agency_v1";
 const DAYS = 30;
 
-export type AgencyInfo = { aff: string; name: string; typed: string; ag?: string };
+export type AgencyInfo = { aff: string; name: string; typed: string; ag?: string; known?: boolean };
 
 const cleanAff = (v: string | null | undefined) => String(v ?? "").trim().replace(/[^0-9A-Za-z_-]/g, "").slice(0, 20);
 const cleanAg = (v: string | null | undefined) => String(v ?? "").replace(/\D/g, "").slice(0, 6);
@@ -31,19 +33,19 @@ export function readAgencyRef(): { aff: string; ag: string } {
     /* no URL */
   }
   try {
-    if (aff) {
+    if (aff || ag) {
       localStorage.setItem(KEY, JSON.stringify({ aff, ag, at: Date.now() }));
       return { aff, ag };
     }
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const saved = JSON.parse(raw) as { aff?: string; ag?: string; at?: number };
-      if (saved?.aff && Date.now() - Number(saved.at || 0) < DAYS * 86400000) return { aff: cleanAff(saved.aff), ag: cleanAg(saved.ag) };
+      if ((saved?.aff || saved?.ag) && Date.now() - Number(saved.at || 0) < DAYS * 86400000) return { aff: cleanAff(saved.aff), ag: cleanAg(saved.ag) };
     }
   } catch {
     /* storage blocked: the link still works for this visit */
   }
-  return { aff, ag: aff ? ag : "" };
+  return { aff, ag };
 }
 
 /** The agency of this visit: its numbers and, once looked up, its name (same lookup as the purchase page). */
@@ -58,16 +60,18 @@ export function useAgency() {
     });
     return () => ac.abort();
   }, [ref.aff]);
-  return { aff: ref.aff, ag: ref.ag, name };
+  // known = the link (or an earlier visit) named the agency, so the form does not ask the customer
+  return { aff: ref.aff, ag: ref.ag, name, known: !!(ref.aff || ref.ag) };
 }
 
-/** One line for the office: "שם הסוכנות (1810) · סוכן 242 בעולמית", "סוכנות מס' 1810", "לפי הלקוח: …" or "" (none). */
+/** One line for the office: "שם הסוכנות (1810) · סוכן 242 בעולמית", "סוכנות מס' 1810", "סוכן 36 בעולמית", "לפי הלקוח: …" or "" (none). */
 export function agencyLabel(a?: AgencyInfo | null): string {
   if (!a) return "";
   const typed = String(a.typed || "").trim();
   const ag = a.aff && a.ag ? ` · סוכן ${a.ag} בעולמית` : "";
   if (a.aff && a.name) return `${a.name} (${a.aff})${ag}`;
   if (a.aff) return `סוכנות מס' ${a.aff}${ag}`;
+  if (a.ag) return `סוכן ${a.ag} בעולמית`;
   if (typed) return `לפי הלקוח: ${typed}`;
   return "";
 }

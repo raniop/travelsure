@@ -301,7 +301,7 @@ const Annual = () => {
     setIsSending(true);
     setStep("sending");
     try {
-      await submitAnnualApplication(form, files, { ...agency, typed: agency.aff ? "" : agencyTyped });
+      await submitAnnualApplication(form, files, { ...agency, typed: agency.known ? "" : agencyTyped });
       setStep("success");
       toast({ title: "הבקשה נשלחה בהצלחה", description: "נחזור אליכם בהקדם." });
     } catch (err) {
@@ -844,7 +844,7 @@ const Annual = () => {
                     </p>
                   )}
                 </div>
-                {!agency.aff && (
+                {!agency.known && (
                   <div className="rounded-[20px] border-2 border-[#E3E7EE] p-5">
                     <label htmlFor="agency-typed" className="block text-[16px] font-bold text-[#000144]">
                       דרך איזה סוכן נסיעות הגעתם? <span className="font-medium text-[#46557A]">(לא חובה)</span>

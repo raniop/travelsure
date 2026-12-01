@@ -428,7 +428,7 @@ const Tourists = () => {
     setIsSending(true);
     setStep("sending");
     try {
-      await submitTouristsApplication({ ...form, formLanguage: harelLang }, files, { ...agency, typed: agency.aff ? "" : agencyTyped });
+      await submitTouristsApplication({ ...form, formLanguage: harelLang }, files, { ...agency, typed: agency.known ? "" : agencyTyped });
       setStep("success");
       toast({ title: tr("הבקשה נשלחה בהצלחה"), description: tr("נחזור אליכם בהקדם.") });
     } catch (err) {
@@ -1108,7 +1108,7 @@ const Tourists = () => {
                     </p>
                   )}
                 </div>
-                {!agency.aff && (
+                {!agency.known && (
                   <div className="rounded-[20px] border-2 border-[#E3E7EE] p-5">
                     <label htmlFor="agency-typed" className="block text-[16px] font-bold text-[#000144]">
                       {tr("דרך איזה סוכן נסיעות הגעתם?")} <span className="font-medium text-[#46557A]">{tr("(לא חובה)")}</span>
