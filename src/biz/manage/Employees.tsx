@@ -26,15 +26,14 @@ export default function Employees() {
 
   const items = d?.items ?? [];
   const warn = (e: Emp) => e.passport !== "ok";
-  const counts = { all: items.length, joined: items.filter((e) => e.status === "joined").length, invited: items.filter((e) => e.status === "invited").length, abroad: items.filter((e) => e.now).length, warn: items.filter(warn).length };
+  const counts = { all: items.length, joined: items.filter((e) => e.status === "joined").length, invited: items.filter((e) => e.status === "invited").length, notSent: items.filter((e) => e.status === "invited" && !e.lastInviteAt).length, abroad: items.filter((e) => e.now).length, warn: items.filter(warn).length };
   const rows = useMemo(() => items.filter((e) =>
     (f === "all" || (f === "joined" && e.status === "joined") || (f === "invited" && e.status === "invited") || (f === "abroad" && !!e.now) || (f === "warn" && warn(e))) &&
     (!q || `${e.name} ${e.department ?? ""} ${e.mobile}`.includes(q.trim()))), [items, f, q]);
 
   const invite = async (ids: number[]) => {
     try {
-      const r = await biz.post<{ sent: number; skipped: number; failed: number }>("/manage/employees/invite", { ids }, "app");
-      toast(r.sent ? `נשלחו ${r.sent} הודעות SMS${r.skipped ? ` · ${r.skipped} קיבלו כבר היום` : ""}` : r.skipped ? "כבר נשלחה הזמנה היום" : "לא נשלח");
+      toast(await sendInvites(ids));
       load();
     } catch (e) {
       toast((e as Error).message);
@@ -79,9 +78,11 @@ export default function Employees() {
           <button className="tsb-btn ghost sm" onClick={() => setImp(true)}><Icon n="upload" s={18} />הדבקה מאקסל או קובץ CSV</button>
         </section>
         <section className="tsbm-panel">
-          <h2>תזכורת למי שלא הצטרף</h2>
-          <div className="tsb-sub">{counts.invited ? `${counts.invited} עובדים קיבלו הזמנה ועוד לא נכנסו. נשלח להם SMS עם הקישור.` : "כולם הצטרפו לאפליקציה."}</div>
-          <button className="tsb-btn sm" disabled={!counts.invited} onClick={() => invite([])}>שליחת תזכורת ל-{counts.invited}</button>
+          <h2>הזמנה למי שעוד לא הצטרף</h2>
+          <div className="tsb-sub">{counts.invited === 0 ? "כולם הצטרפו לאפליקציה." : counts.invited === 1
+            ? `עובד אחד עוד לא נכנס לאפליקציה${counts.notSent ? " ועוד לא קיבל הזמנה" : ""}. הוא יקבל SMS עם הקישור והקוד.`
+            : `${counts.invited} עובדים עוד לא נכנסו לאפליקציה${counts.notSent ? `, ${counts.notSent} מהם עוד לא קיבלו הזמנה` : ""}. כל אחד יקבל SMS עם הקישור והקוד.`}</div>
+          <button className="tsb-btn sm" disabled={!counts.invited} onClick={() => invite([])}>{counts.invited === 1 ? "שליחת הזמנה לעובד שעוד לא הצטרף" : `שליחת הזמנה ל-${counts.invited} שעוד לא הצטרפו`}</button>
         </section>
       </div>
 
@@ -92,8 +93,7 @@ export default function Employees() {
               onClick={() => setParams(x.id === "all" ? {} : { f: x.id })}>{x.label}</button>
           ))}
           <div style={{ flex: 1 }} />
-          <label htmlFor="empSearch" className="tsb-sub" style={{ position: "absolute", left: -9999 }}>חיפוש עובד</label>
-          <input id="empSearch" className="tsb-input" style={{ height: 42, maxWidth: 280 }} placeholder="חיפוש לפי שם, נייד או מחלקה" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input id="empSearch" aria-label="חיפוש עובד" className="tsb-input" style={{ height: 42, maxWidth: 280 }} placeholder="חיפוש לפי שם, נייד או מחלקה" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <div className="tsbm-tablewrap">
           <table className="tsbm-table">
@@ -103,7 +103,7 @@ export default function Employees() {
                 <tr key={e.id}>
                   <td><div style={{ fontWeight: 600, color: "var(--navy)" }}>{e.name}{e.isManager && <span className="tsb-sub"> · מנהל/ת</span>}</div><div className="tsb-sub" dir="ltr" style={{ textAlign: "right" }}>{prettyMobile(e.mobile)}</div></td>
                   <td>{e.department}</td>
-                  <td>{e.status === "joined" ? <Pill tone="green">מחובר</Pill> : <Pill tone="orange">הוזמן</Pill>}</td>
+                  <td>{e.status === "joined" ? <Pill tone="green">מחובר</Pill> : e.lastInviteAt ? <Pill tone="orange">הוזמן</Pill> : <Pill tone="gray">לא נשלחה הזמנה</Pill>}</td>
                   <td className="num">{e.tripsYear}</td>
                   <td className="num">{e.daysYear}</td>
                   <td style={{ color: e.passport === "ok" ? undefined : e.passport === "unknown" ? "var(--orange)" : "var(--red)", fontWeight: e.passport === "ok" ? 400 : 600 }}>
@@ -111,7 +111,7 @@ export default function Employees() {
                   </td>
                   <td>{e.now ? <Pill tone="blue">{e.now.split(",")[0]}</Pill> : e.next ? <span className="tsb-sub">יוצא/ת {ddmm(e.nextFrom)}</span> : <span className="tsb-sub">בארץ</span>}</td>
                   <td style={{ whiteSpace: "nowrap" }}>
-                    {e.status === "invited" && <button className="tsb-chip" onClick={() => invite([e.id])}>שליחה שוב</button>}{" "}
+                    {e.status === "invited" && <button className="tsb-chip" onClick={() => invite([e.id])}>{e.lastInviteAt ? "שליחה שוב" : "שליחת הזמנה"}</button>}{" "}
                     <button className="tsb-chip" onClick={() => setEdit(e)}>פרטים</button>
                   </td>
                 </tr>
@@ -122,24 +122,50 @@ export default function Employees() {
         </div>
       </section>
       {edit && <EmpModal emp={edit === "new" ? null : edit} onClose={() => setEdit(null)} onDone={(m) => { setEdit(null); toast(m); load(); }} />}
-      {imp && <ImportModal onClose={() => setImp(false)} onDone={(m) => { setImp(false); toast(m); load(); }} />}
+      {imp && <ImportModal knownIds={items.map((e) => e.id)} onClose={() => setImp(false)} onDone={(m) => { setImp(false); toast(m); load(); }} />}
     </>
   );
+}
+
+/** Sends the join SMS and returns the line for the toast. An empty list means everyone who has not joined yet. */
+async function sendInvites(ids: number[]): Promise<string> {
+  const r = await biz.post<{ sent: number; skipped: number; failed: number }>("/manage/employees/invite", { ids }, "app");
+  if (!r.sent) return r.skipped ? "כבר נשלחה הזמנה היום" : "ההזמנה לא נשלחה. כדאי לבדוק את מספר הנייד";
+  return `${r.sent === 1 ? "נשלחה הזמנה ב-SMS" : `נשלחו ${r.sent} הזמנות ב-SMS`}${r.skipped ? ` · ${r.skipped} קיבלו כבר היום` : ""}${r.failed ? ` · ${r.failed} לא נשלחו` : ""}`;
 }
 
 function EmpModal({ emp, onClose, onDone }: { emp: Emp | null; onClose: () => void; onDone: (m: string) => void }) {
   const [v, setV] = useState({ firstName: emp?.firstName ?? "", lastName: emp?.lastName ?? "", mobile: emp?.mobile ?? "", email: emp?.email ?? "", department: emp?.department ?? "", isManager: emp?.isManager ?? false, passportExpiry: emp?.passportExpiry?.slice(0, 10) ?? "" });
   const [err, setErr] = useState<string | null>(null);
+  const [sendNow, setSendNow] = useState(true);
+  const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement>) => setV({ ...v, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
   const save = async () => {
     setErr(null);
+    setBusy(true);
+    let added: { id: number } | null = null;
     try {
       const body = { ...v, passportExpiry: v.passportExpiry || null };
-      if (emp) await biz.put(`/manage/employees/${emp.id}`, body);
-      else await biz.post("/manage/employees", body);
-      onDone(emp ? "נשמר" : "העובד נוסף. אפשר לשלוח לו הזמנה");
+      if (emp) {
+        await biz.put(`/manage/employees/${emp.id}`, body);
+        onDone("נשמר");
+        return;
+      }
+      added = await biz.post<{ id: number }>("/manage/employees", body);
     } catch (e) {
       setErr((e as Error).message);
+      setBusy(false);
+      return;
+    }
+    // Only this one person: an empty id list would invite everyone who has not joined.
+    if (!sendNow || !added?.id) {
+      onDone("העובד נוסף. לא נשלחה לו הזמנה");
+      return;
+    }
+    try {
+      onDone(`העובד נוסף · ${await sendInvites([added.id])}`);
+    } catch (e) {
+      onDone(`העובד נוסף, אבל ההזמנה לא נשלחה: ${(e as Error).message}`);
     }
   };
   const remove = async () => {
@@ -168,9 +194,10 @@ function EmpModal({ emp, onClose, onDone }: { emp: Emp | null; onClose: () => vo
           <div className="tsb-field tsb-grow"><label htmlFor="ep">תוקף דרכון</label><input id="ep" type="date" className="tsb-input" value={v.passportExpiry} onChange={set("passportExpiry")} /></div>
         </div>
         <label className="tsb-row"><input type="checkbox" checked={v.isManager} onChange={set("isManager")} /> מנהל/ת (רואה את מסך הניהול ומאשר/ת הוצאות)</label>
+        {!emp && <label className="tsb-row"><input type="checkbox" checked={sendNow} onChange={(e) => setSendNow(e.target.checked)} /> לשלוח לו עכשיו הזמנה ב-SMS (קישור וקוד להצטרפות)</label>}
         {err && <div className="tsb-err" role="alert">{err}</div>}
         <div className="tsb-row" style={{ gap: 8 }}>
-          <button className="tsb-btn sm" onClick={save}>שמירה</button>
+          <button className="tsb-btn sm" disabled={busy} onClick={save}>{emp ? "שמירה" : sendNow ? "הוספה ושליחת הזמנה" : "הוספה"}</button>
           <button className="tsb-btn ghost sm" onClick={onClose}>ביטול</button>
         </div>
         {emp && <button className="tsb-btn ghost sm" style={{ color: "var(--red)" }} onClick={remove}>הסרת העובד (עזב את החברה)</button>}
@@ -180,10 +207,11 @@ function EmpModal({ emp, onClose, onDone }: { emp: Emp | null; onClose: () => vo
 }
 
 /** Paste rows straight from Excel (tab separated) or open a CSV. Columns: first, last, mobile, department[, email]. */
-function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: (m: string) => void }) {
+function ImportModal({ knownIds, onClose, onDone }: { knownIds: number[]; onClose: () => void; onDone: (m: string) => void }) {
   const [text, setText] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [ask, setAsk] = useState<{ msg: string; ids: number[] } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const rows = text.split(/\r?\n/).map((l) => l.split(/\t|,|;/).map((x) => x.trim().replace(/^"|"$/g, ""))).filter((r) => r.some(Boolean))
     .filter((r) => /\d{9,}/.test(r.join("").replace(/\D/g, "")) || r.length >= 3)
@@ -195,12 +223,54 @@ function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: (m: str
     try {
       const r = await biz.post<{ added: number; updated: number; errors: string[] }>("/manage/employees/import", rows);
       if (r.errors.length) setErr(r.errors.slice(0, 5).join(" · "));
-      onDone(`נוספו ${r.added} · עודכנו ${r.updated}${r.errors.length ? ` · ${r.errors.length} שורות לא נקלטו` : ""}`);
+      const msg = `נוספו ${r.added} · עודכנו ${r.updated}${r.errors.length ? ` · ${r.errors.length} שורות לא נקלטו` : ""}`;
+      // The import answer has no ids: the new people are the ones that were not in the list before.
+      let fresh: number[] = [];
+      if (r.added) {
+        try {
+          const list = await biz.get<EmpList>("/manage/employees");
+          fresh = list.items.filter((e) => !knownIds.includes(e.id) && e.status === "invited" && !e.lastInviteAt).map((e) => e.id);
+        } catch {
+          /* no offer then; the list on the page reloads anyway */
+        }
+      }
+      if (fresh.length) {
+        setAsk({ msg, ids: fresh });
+        setBusy(false);
+      } else onDone(msg);
     } catch (e) {
       setErr((e as Error).message);
       setBusy(false);
     }
   };
+  const sendNew = async () => {
+    if (!ask || !ask.ids.length) return;
+    setErr(null);
+    setBusy(true);
+    try {
+      onDone(`${ask.msg} · ${await sendInvites(ask.ids)}`);
+    } catch (e) {
+      setErr((e as Error).message);
+      setBusy(false);
+    }
+  };
+  if (ask) {
+    const one = ask.ids.length === 1;
+    return (
+      <div className="tsbm-modal-back" onClick={() => onDone(ask.msg)}>
+        <div className="tsbm-modal" role="dialog" aria-modal="true" aria-label="שליחת הזמנה לעובדים החדשים" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
+          <h2 className="tsb-h" style={{ fontSize: 20 }}>{one ? "לשלוח הזמנה לעובד החדש?" : `לשלוח הזמנה ל-${ask.ids.length} העובדים החדשים?`}</h2>
+          <div className="tsb-sub">{ask.msg}</div>
+          <div className="tsb-sub">{one ? "הוא יקבל" : "כל אחד יקבל"} SMS עם הקישור והקוד להצטרפות. אפשר גם לשלוח אחר כך מהרשימה.</div>
+          {err && <div className="tsb-err" role="alert">{err}</div>}
+          <div className="tsb-row" style={{ gap: 8 }}>
+            <button className="tsb-btn sm" disabled={busy} onClick={sendNew}>{one ? "שליחת הזמנה" : `שליחת הזמנה ל-${ask.ids.length}`}</button>
+            <button className="tsb-btn ghost sm" disabled={busy} onClick={() => onDone(ask.msg)}>לא עכשיו</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="tsbm-modal-back" onClick={onClose}>
       <div className="tsbm-modal" role="dialog" aria-modal="true" aria-label="ייבוא עובדים" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 640 }}>
