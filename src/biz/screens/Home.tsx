@@ -76,6 +76,11 @@ export default function Home() {
           </div>
         </div>
 
+        {me.company.harel && (me.policyMissing?.length ?? 0) > 0 && (
+          <Link to="/biz/me?edit=policy" className="tsb-note orange" style={{ textDecoration: "none" }}>
+            <Icon n="doc" /><div><b>חסרים לנו פרטים לפוליסה שלך:</b> {me.policyMissing!.join(", ")}. בלי זה לא נוכל להנפיק לך ביטוח לנסיעה. להשלמה ←</div>
+          </Link>
+        )}
         {d?.passportWarn && (
           <Link to="/biz/me" className="tsb-note orange" style={{ textDecoration: "none" }}>
             <Icon n="doc" /><div><b>הדרכון שלך פג תוך פחות מחצי שנה מהנסיעה.</b> רוב המדינות לא יכניסו כך. כדאי לחדש.</div>

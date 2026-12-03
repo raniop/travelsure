@@ -196,7 +196,7 @@ export function TripPage() {
 
 // ---------------------------------------------------------------- new trip
 export function NewTrip() {
-  const { me, toast } = useBiz();
+  const { me, toast, reload } = useBiz();
   const nav = useNavigate();
   const [dest, setDest] = useState("");
   const [from, setFrom] = useState(addDays(todayIso(), 7));
@@ -225,7 +225,14 @@ export function NewTrip() {
     setErr(null);
     setBusy(true);
     try {
-      const r = await biz.post<{ trip: Trip; quote: Quote }>("/trips", { destination: dest, fromDate: from, toDate: to, flightNo: flight, purpose });
+      const r = await biz.post<{ trip: Trip; quote: Quote; missing?: string[] }>("/trips", { destination: dest, fromDate: from, toDate: to, flightNo: flight, purpose });
+      if (r.missing?.length) {
+        // the Harel policy is issued on the employee's details: ask for what is missing right away
+        toast(`הנסיעה נרשמה. כדי להנפיק את הפוליסה חסרים: ${r.missing.join(", ")}`);
+        await reload();
+        nav("/biz/me?edit=policy", { replace: true });
+        return;
+      }
       toast(r.quote.covered ? "הנסיעה נרשמה. יש לך ביטוח" : "הנסיעה נרשמה");
       nav(`/biz/trip/${r.trip.id}`, { replace: true });
     } catch (e) {
@@ -283,12 +290,19 @@ export function NewTrip() {
           <div className={"tsb-note " + (quote.covered ? "green" : quote.coverage === "perTrip" ? "" : "orange")}>
             <Icon n={quote.covered ? "shield" : "clock"} />
             <div>
-              {quote.coverage === "perTrip"
+              {me.company.harel && quote.coverage !== "private"
+                ? <><b>פוליסה אישית בהראל, על חשבון החברה.</b> {days} ימים. מספר הפוליסה ואישור באנגלית יגיעו לאפליקציה וב-SMS, בדרך כלל עד יום עסקים.</>
+                : quote.coverage === "perTrip"
                 ? <><b>הפוליסה יוצאת על חשבון החברה.</b> {days} ימים{quote.priceUsd ? ` · ${money(quote.priceUsd, "USD")}` : ""} · מופיע בחשבון החודשי של {me.company.name}.</>
                 : quote.covered ? <><b>מכוסה בפוליסה השנתית של החברה.</b> אין מה לשלם, אישור הביטוח באנגלית מוכן מיד.</>
                   : quote.message}
             </div>
           </div>
+        )}
+        {me.company.harel && purpose !== "private" && (me.policyMissing?.length ?? 0) > 0 && (
+          <Link to="/biz/me?edit=policy" className="tsb-note orange" style={{ textDecoration: "none" }}>
+            <Icon n="doc" /><div><b>לפני ההנפקה חסרים לנו פרטים שלך:</b> {me.policyMissing!.join(", ")}. אפשר לשמור את הנסיעה ולהשלים מיד אחרי.</div>
+          </Link>
         )}
         {err && <div className="tsb-err" role="alert">{err}</div>}
         <button className="tsb-btn" disabled={!valid || busy} onClick={save}>{busy ? "שומרים…" : "שמירת הנסיעה"}</button>

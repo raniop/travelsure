@@ -112,12 +112,16 @@ export type Company = {
   contactName?: string; contactMobile?: string; contactEmail?: string;
   support: { phone: string; whatsapp: string; manager?: string };
   isDemo?: boolean;
+  /** Each work trip becomes its own Harel policy (collective set by the office). */
+  harel?: boolean;
 };
 export type Trip = {
   id: number; userId: number; employee?: string; department?: string; destination: string; fromDate: string; toDate: string;
   days: number; flightNo?: string; purpose: "work" | "bleisure" | "private"; coverage: "annual" | "perTrip" | "private";
   status: "pending" | "insured" | "cancelled"; phase: "upcoming" | "now" | "past" | "cancelled"; policyNo?: string;
   priceUsd?: number; familyCount: number; extended: boolean; createdBy: string; notes?: string; createdAt: string;
+  /** The office already sent it to Harel for issuing. */
+  harelSent?: boolean;
 };
 export type Expense = {
   id: number; userId: number; employee?: string; department?: string; tripId?: number; trip?: string; expenseDate: string;
@@ -132,7 +136,10 @@ export type Me = {
   user: {
     id: number; firstName: string; lastName?: string; englishName?: string; name: string; mobile: string; email?: string; department?: string;
     isManager: boolean; passportExpiry?: string; refundAccount?: string; notifyTrips: boolean; notifyExpenses: boolean;
+    personId?: string; birthDate?: string; gender?: "M" | "F"; engFirstName?: string; engLastName?: string;
   };
+  /** What the Harel policy still needs from me (Hebrew labels); empty when complete or not relevant. */
+  policyMissing?: string[];
   company: Company;
   family: { id: number; name: string; relation: "spouse" | "child"; birthDate?: string; active: boolean }[];
 };

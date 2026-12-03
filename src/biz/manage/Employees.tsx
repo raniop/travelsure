@@ -8,6 +8,7 @@ type Emp = {
   id: number; name: string; firstName: string; lastName?: string; mobile: string; email?: string; department?: string; isManager: boolean;
   status: "invited" | "joined"; joinedAt?: string; lastInviteAt?: string; tripsYear: number; daysYear: number; passportExpiry?: string;
   passport: "ok" | "soon" | "expired" | "unknown"; now?: string; nowUntil?: string; next?: string; nextFrom?: string;
+  personId?: string; birthDate?: string; gender?: "M" | "F"; engFirstName?: string; engLastName?: string; missing?: string[];
 };
 type EmpList = { company: Company; link: string; items: Emp[] };
 
@@ -101,7 +102,7 @@ export default function Employees() {
             <tbody>
               {rows.map((e) => (
                 <tr key={e.id}>
-                  <td><div style={{ fontWeight: 600, color: "var(--navy)" }}>{e.name}{e.isManager && <span className="tsb-sub"> · מנהל/ת</span>}</div><div className="tsb-sub" dir="ltr" style={{ textAlign: "right" }}>{prettyMobile(e.mobile)}</div></td>
+                  <td><div style={{ fontWeight: 600, color: "var(--navy)" }}>{e.name}{e.isManager && <span className="tsb-sub"> · מנהל/ת</span>}</div><div className="tsb-sub" dir="ltr" style={{ textAlign: "right" }}>{prettyMobile(e.mobile)}</div>{(e.missing?.length ?? 0) > 0 && <span className="tsb-sub" style={{ color: "var(--orange)", fontWeight: 600 }}>חסר לפוליסה: {e.missing!.join(", ")}</span>}</td>
                   <td>{e.department}</td>
                   <td>{e.status === "joined" ? <Pill tone="green">מחובר</Pill> : e.lastInviteAt ? <Pill tone="orange">הוזמן</Pill> : <Pill tone="gray">לא נשלחה הזמנה</Pill>}</td>
                   <td className="num">{e.tripsYear}</td>
@@ -135,7 +136,8 @@ async function sendInvites(ids: number[]): Promise<string> {
 }
 
 function EmpModal({ emp, onClose, onDone }: { emp: Emp | null; onClose: () => void; onDone: (m: string) => void }) {
-  const [v, setV] = useState({ firstName: emp?.firstName ?? "", lastName: emp?.lastName ?? "", mobile: emp?.mobile ?? "", email: emp?.email ?? "", department: emp?.department ?? "", isManager: emp?.isManager ?? false, passportExpiry: emp?.passportExpiry?.slice(0, 10) ?? "" });
+  const [v, setV] = useState({ firstName: emp?.firstName ?? "", lastName: emp?.lastName ?? "", mobile: emp?.mobile ?? "", email: emp?.email ?? "", department: emp?.department ?? "", isManager: emp?.isManager ?? false, passportExpiry: emp?.passportExpiry?.slice(0, 10) ?? "",
+    personId: emp?.personId ?? "", birthDate: emp?.birthDate?.slice(0, 10) ?? "", gender: emp?.gender ?? "", engFirstName: emp?.engFirstName ?? "", engLastName: emp?.engLastName ?? "" });
   const [err, setErr] = useState<string | null>(null);
   const [sendNow, setSendNow] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -145,7 +147,7 @@ function EmpModal({ emp, onClose, onDone }: { emp: Emp | null; onClose: () => vo
     setBusy(true);
     let added: { id: number } | null = null;
     try {
-      const body = { ...v, passportExpiry: v.passportExpiry || null };
+      const body = { ...v, passportExpiry: v.passportExpiry || null, birthDate: v.birthDate || null };
       if (emp) {
         await biz.put(`/manage/employees/${emp.id}`, body);
         onDone("נשמר");
@@ -193,6 +195,20 @@ function EmpModal({ emp, onClose, onDone }: { emp: Emp | null; onClose: () => vo
           <div className="tsb-field tsb-grow"><label htmlFor="ee">מייל</label><input id="ee" className="tsb-input ltr" value={v.email} onChange={set("email")} /></div>
           <div className="tsb-field tsb-grow"><label htmlFor="ep">תוקף דרכון</label><input id="ep" type="date" className="tsb-input" value={v.passportExpiry} onChange={set("passportExpiry")} /></div>
         </div>
+        <div className="tsb-sub" style={{ fontWeight: 600 }}>פרטים לפוליסה בהראל <span style={{ fontWeight: 400 }}>(העובד יכול גם להשלים לבד באפליקציה)</span></div>
+        <div className="tsb-row" style={{ gap: 10 }}>
+          <div className="tsb-field tsb-grow"><label htmlFor="eid">תעודת זהות</label><input id="eid" className="tsb-input ltr" inputMode="numeric" maxLength={9} value={v.personId} onChange={(e) => setV({ ...v, personId: e.target.value.replace(/\D/g, "").slice(0, 9) })} /></div>
+          <div className="tsb-field tsb-grow"><label htmlFor="ebd">תאריך לידה</label><input id="ebd" type="date" className="tsb-input" value={v.birthDate} onChange={set("birthDate")} /></div>
+          <div className="tsb-field"><div style={{ fontSize: 14, fontWeight: 600, color: "var(--muted)" }}>מין</div>
+            <div className="tsb-seg" role="group" aria-label="מין">
+              <button type="button" aria-pressed={v.gender === "M"} onClick={() => setV({ ...v, gender: "M" })}>ז</button>
+              <button type="button" aria-pressed={v.gender === "F"} onClick={() => setV({ ...v, gender: "F" })}>נ</button>
+            </div></div>
+        </div>
+        <div className="tsb-row" style={{ gap: 10 }}>
+          <div className="tsb-field tsb-grow"><label htmlFor="eef">שם פרטי באנגלית</label><input id="eef" className="tsb-input ltr" dir="ltr" style={{ textAlign: "left" }} value={v.engFirstName} onChange={(e) => setV({ ...v, engFirstName: e.target.value.toUpperCase() })} /></div>
+          <div className="tsb-field tsb-grow"><label htmlFor="eel">שם משפחה באנגלית</label><input id="eel" className="tsb-input ltr" dir="ltr" style={{ textAlign: "left" }} value={v.engLastName} onChange={(e) => setV({ ...v, engLastName: e.target.value.toUpperCase() })} /></div>
+        </div>
         <label className="tsb-row"><input type="checkbox" checked={v.isManager} onChange={set("isManager")} /> מנהל/ת (רואה את מסך הניהול ומאשר/ת הוצאות)</label>
         {!emp && <label className="tsb-row"><input type="checkbox" checked={sendNow} onChange={(e) => setSendNow(e.target.checked)} /> לשלוח לו עכשיו הזמנה ב-SMS (קישור וקוד להצטרפות)</label>}
         {err && <div className="tsb-err" role="alert">{err}</div>}
@@ -206,7 +222,16 @@ function EmpModal({ emp, onClose, onDone }: { emp: Emp | null; onClose: () => vo
   );
 }
 
-/** Paste rows straight from Excel (tab separated) or open a CSV. Columns: first, last, mobile, department[, email]. */
+/** dd/mm/yyyy (or Excel's yyyy-mm-dd) -> yyyy-mm-dd; anything else -> undefined. */
+function isoDate(s?: string): string | undefined {
+  const t = (s ?? "").trim();
+  let m = t.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+  if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : undefined;
+}
+
+/** Paste rows straight from Excel (tab separated) or open a CSV. Columns: first, last, mobile, department[, email, id, birth, gender, English first, English last]. */
 function ImportModal({ knownIds, onClose, onDone }: { knownIds: number[]; onClose: () => void; onDone: (m: string) => void }) {
   const [text, setText] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -216,7 +241,7 @@ function ImportModal({ knownIds, onClose, onDone }: { knownIds: number[]; onClos
   const rows = text.split(/\r?\n/).map((l) => l.split(/\t|,|;/).map((x) => x.trim().replace(/^"|"$/g, ""))).filter((r) => r.some(Boolean))
     .filter((r) => /\d{9,}/.test(r.join("").replace(/\D/g, "")) || r.length >= 3)
     .filter((r) => !/נייד|טלפון|mobile/i.test(r.join(" ")))
-    .map((r) => ({ firstName: r[0], lastName: r[1], mobile: r[2], department: r[3], email: r[4] }));
+    .map((r) => ({ firstName: r[0], lastName: r[1], mobile: r[2], department: r[3], email: r[4], personId: r[5] || undefined, birthDate: isoDate(r[6]), gender: r[7] || undefined, engFirstName: r[8] || undefined, engLastName: r[9] || undefined }));
   const go = async () => {
     setErr(null);
     setBusy(true);
@@ -275,7 +300,8 @@ function ImportModal({ knownIds, onClose, onDone }: { knownIds: number[]; onClos
     <div className="tsbm-modal-back" onClick={onClose}>
       <div className="tsbm-modal" role="dialog" aria-modal="true" aria-label="ייבוא עובדים" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 640 }}>
         <h2 className="tsb-h" style={{ fontSize: 20 }}>ייבוא עובדים</h2>
-        <div className="tsb-sub">מעתיקים מהאקסל את העמודות <b>שם פרטי · שם משפחה · נייד · מחלקה</b> (ואפשר גם מייל) ומדביקים כאן. עובד שכבר קיים לפי הנייד מתעדכן.</div>
+        <div className="tsb-sub">מעתיקים מהאקסל את העמודות <b>שם פרטי · שם משפחה · נייד · מחלקה</b> ומדביקים כאן. עובד שכבר קיים לפי הנייד מתעדכן.</div>
+        <div className="tsb-sub">אפשר להוסיף אחריהן, באותו סדר: מייל · ת״ז · תאריך לידה (31/12/1985) · מין (ז/נ) · שם פרטי באנגלית · שם משפחה באנגלית. כך הפוליסה בהראל מוכנה בלי שהעובד ימלא.</div>
         <textarea className="tsb-input" style={{ minHeight: 180, direction: "rtl" }} value={text} onChange={(e) => setText(e.target.value)} placeholder={"דנה\tכהן\t050-1234567\tמכירות"} aria-label="שורות מהאקסל" />
         <input ref={fileRef} type="file" accept=".csv,text/csv,text/plain" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) setText(await f.text()); }} />
         <button className="tsb-btn ghost sm" onClick={() => fileRef.current?.click()}><Icon n="upload" s={18} />או פתיחת קובץ CSV</button>

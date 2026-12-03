@@ -1,18 +1,20 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { biz, type Me, type Trip } from "../api";
 import { useBiz } from "../BizApp";
 import { Icon, Sheet, TabBar, ddmm, ddmmyyyy, prettyMobile, todayIso, waLink } from "../ui";
 
-type Edit = "passport" | "english" | "email" | "account" | "notify" | "family" | null;
+type Edit = "passport" | "policy" | "email" | "account" | "notify" | "family" | null;
 
 export default function Private() {
   const { me, reload, logout, toast } = useBiz();
   const [trips, setTrips] = useState<Trip[]>([]);
-  const [edit, setEdit] = useState<Edit>(null);
+  const [params, setParams] = useSearchParams();
+  const [edit, setEdit] = useState<Edit>(params.get("edit") === "policy" ? "policy" : null);
   useEffect(() => {
     biz.get<Trip[]>("/trips").then(setTrips).catch(() => undefined);
   }, []);
+  const closeEdit = () => { setEdit(null); if (params.get("edit")) setParams({}, { replace: true }); };
 
   const c = me.company;
   const vacation = trips.filter((t) => t.status !== "cancelled" && t.phase === "upcoming" && t.purpose !== "work").sort((a, b) => a.fromDate.localeCompare(b.fromDate))[0];
@@ -35,7 +37,7 @@ export default function Private() {
   const passportOk = me.user.passportExpiry && new Date(me.user.passportExpiry) > new Date(Date.now() + 182 * 86400000);
   const rows: { k: string; v: string; e?: Edit; tone?: string }[] = [
     { k: "דרכון", v: me.user.passportExpiry ? `בתוקף עד ${ddmmyyyy(me.user.passportExpiry)}` : "לא הוזן", e: "passport", tone: me.user.passportExpiry ? (passportOk ? "var(--green)" : "var(--orange)") : undefined },
-    { k: "שם באנגלית", v: me.user.englishName || "לא הוזן", e: "english" },
+    { k: "פרטים לפוליסה", v: me.policyMissing?.length ? `חסר: ${me.policyMissing.join(", ")}` : me.user.englishName || "לא הוזן", e: "policy", tone: me.policyMissing?.length ? "var(--orange)" : undefined },
     { k: "חשבון להחזרים", v: me.user.refundAccount || "לא הוזן", e: "account" },
     { k: "מייל", v: me.user.email || "לא הוזן", e: "email" },
     { k: "נייד", v: prettyMobile(me.user.mobile) },
@@ -94,28 +96,34 @@ export default function Private() {
         <button className="tsb-btn ghost sm" onClick={logout}><Icon n="logout" s={18} />יציאה</button>
         <div className="tsb-sub" style={{ textAlign: "center" }}>הביטוח: {c.insurer} · השירות: אופיר ושות׳ סוכנות לביטוח</div>
       </div>
-      {edit && <EditSheet what={edit} me={me} onClose={() => setEdit(null)} onDone={async (m) => { setEdit(null); await reload(); toast(m); }} />}
+      {edit && <EditSheet what={edit} me={me} onClose={closeEdit} onDone={async (m) => { closeEdit(); await reload(); toast(m); }} />}
       <TabBar />
     </>
   );
 }
 
 function EditSheet({ what, me, onClose, onDone }: { what: Exclude<Edit, null>; me: Me; onClose: () => void; onDone: (m: string) => void }) {
-  const [v1, setV1] = useState(what === "passport" ? me.user.passportExpiry?.slice(0, 10) ?? "" : what === "english" ? me.user.englishName ?? "" : what === "email" ? me.user.email ?? "" : "");
+  const [v1, setV1] = useState(what === "passport" ? me.user.passportExpiry?.slice(0, 10) ?? "" : what === "email" ? me.user.email ?? "" : "");
+  const [pd, setPd] = useState({
+    personId: me.user.personId ?? "", birthDate: me.user.birthDate?.slice(0, 10) ?? "", gender: me.user.gender ?? "",
+    engFirstName: me.user.engFirstName ?? (me.user.englishName && !me.user.engLastName ? me.user.englishName.split(" ").slice(1).join(" ") : ""),
+    engLastName: me.user.engLastName ?? (me.user.englishName && !me.user.engFirstName ? me.user.englishName.split(" ")[0] : ""),
+  });
   const [v2, setV2] = useState("");
   const [v3, setV3] = useState("");
   const [rel, setRel] = useState<"spouse" | "child">("child");
   const [n1, setN1] = useState(me.user.notifyTrips);
   const [n2, setN2] = useState(me.user.notifyExpenses);
   const [err, setErr] = useState<string | null>(null);
-  const title = { passport: "תוקף הדרכון", english: "השם באנגלית, כמו בדרכון", email: "מייל", account: "חשבון בנק להחזרים", notify: "התראות", family: "בן משפחה" }[what];
+  const title = { passport: "תוקף הדרכון", policy: "פרטים לפוליסה", email: "מייל", account: "חשבון בנק להחזרים", notify: "התראות", family: "בן משפחה" }[what];
 
   const save = async () => {
     setErr(null);
     try {
       if (what === "family") await biz.post("/me/family", { name: v1, relation: rel, birthDate: v2 || null, active: true });
       else if (what === "passport") await biz.put("/me", { passportExpiry: v1 });
-      else if (what === "english") await biz.put("/me", { englishName: v1 });
+      // englishName too: the server before the Harel fields only knows the one-field name
+      else if (what === "policy") await biz.put("/me", { ...pd, birthDate: pd.birthDate || null, englishName: `${pd.engFirstName} ${pd.engLastName}`.trim() });
       else if (what === "email") await biz.put("/me", { email: v1 });
       else if (what === "account") await biz.put("/me", { refundAccount: `בנק ${v1} · סניף ${v2} · חשבון ${v3}` });
       else await biz.put("/me", { notifyTrips: n1, notifyExpenses: n2 });
@@ -129,7 +137,28 @@ function EditSheet({ what, me, onClose, onDone }: { what: Exclude<Edit, null>; m
     <Sheet onClose={onClose} label={title}>
       <h2 className="tsb-h">{title}</h2>
       {what === "passport" && <input type="date" className="tsb-input" min={todayIso()} value={v1} onChange={(e) => setV1(e.target.value)} aria-label="תוקף הדרכון" />}
-      {what === "english" && <input className="tsb-input ltr" dir="ltr" style={{ textAlign: "left" }} value={v1} onChange={(e) => setV1(e.target.value.toUpperCase())} placeholder="COHEN DANA" aria-label="שם באנגלית" />}
+      {what === "policy" && (
+        <>
+          <div className="tsb-sub">פעם אחת, והפוליסה בהראל יוצאת על שמך בכל נסיעה. השם באנגלית בדיוק כמו בדרכון.</div>
+          <div className="tsb-field"><label htmlFor="pid">תעודת זהות</label>
+            <input id="pid" className="tsb-input ltr" inputMode="numeric" autoComplete="off" maxLength={9} value={pd.personId} onChange={(e) => setPd({ ...pd, personId: e.target.value.replace(/\D/g, "").slice(0, 9) })} placeholder="9 ספרות" /></div>
+          <div className="tsb-row" style={{ gap: 10 }}>
+            <div className="tsb-field tsb-grow"><label htmlFor="pbd">תאריך לידה</label>
+              <input id="pbd" type="date" className="tsb-input" max={todayIso()} value={pd.birthDate} onChange={(e) => setPd({ ...pd, birthDate: e.target.value })} /></div>
+            <div className="tsb-field"><div style={{ fontSize: 14, fontWeight: 600, color: "var(--muted)" }}>מין</div>
+              <div className="tsb-seg" role="group" aria-label="מין">
+                <button aria-pressed={pd.gender === "M"} onClick={() => setPd({ ...pd, gender: "M" })}>זכר</button>
+                <button aria-pressed={pd.gender === "F"} onClick={() => setPd({ ...pd, gender: "F" })}>נקבה</button>
+              </div></div>
+          </div>
+          <div className="tsb-row" style={{ gap: 10 }}>
+            <div className="tsb-field tsb-grow"><label htmlFor="pef">שם פרטי באנגלית</label>
+              <input id="pef" className="tsb-input ltr" dir="ltr" style={{ textAlign: "left" }} value={pd.engFirstName} onChange={(e) => setPd({ ...pd, engFirstName: e.target.value.toUpperCase() })} placeholder="DANA" /></div>
+            <div className="tsb-field tsb-grow"><label htmlFor="pel">שם משפחה באנגלית</label>
+              <input id="pel" className="tsb-input ltr" dir="ltr" style={{ textAlign: "left" }} value={pd.engLastName} onChange={(e) => setPd({ ...pd, engLastName: e.target.value.toUpperCase() })} placeholder="COHEN" /></div>
+          </div>
+        </>
+      )}
       {what === "email" && <input type="email" className="tsb-input ltr" value={v1} onChange={(e) => setV1(e.target.value)} aria-label="מייל" />}
       {what === "account" && (
         <div className="tsb-row" style={{ gap: 8 }}>
