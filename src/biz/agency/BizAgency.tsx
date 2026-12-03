@@ -14,6 +14,7 @@ type Ctx = {
   reload: () => Promise<void>;
   toast: (s: string) => void;
   newCompany: () => void;
+  showJoin: (c: AgencyCompany) => void;
 };
 const ACtx = createContext<Ctx | null>(null);
 export const useAgency = () => useContext(ACtx)!;
@@ -31,6 +32,7 @@ export default function BizAgency() {
   const [state, setState] = useState<"loading" | "out" | "in">(getToken("agency") ? "loading" : "out");
   const [toastText, toast] = useToast();
   const [opening, setOpening] = useState(false);
+  const [joinOf, setJoinOf] = useState<AgencyCompany | null>(null);
   const { pathname } = useLocation();
 
   const reload = useCallback(async () => {
@@ -74,7 +76,7 @@ export default function BizAgency() {
 
   const isOn = (to: string) => (to === "/biz/agency" ? pathname === to || pathname === to + "/" : pathname.startsWith(to));
   return (
-    <ACtx.Provider value={{ me, ov, reload, toast, newCompany: () => setOpening(true) }}>
+    <ACtx.Provider value={{ me, ov, reload, toast, newCompany: () => setOpening(true), showJoin: setJoinOf }}>
       <div className="tsbm tsba">
         <header className="tsba-head">
           <div className="tsb-brand tsba-brand">
@@ -110,6 +112,7 @@ export default function BizAgency() {
           </footer>
         </main>
         {opening && <NewCompanyModal onClose={() => setOpening(false)} onDone={() => reload()} />}
+        {joinOf && <JoinModal company={joinOf} onClose={() => setJoinOf(null)} />}
         <Toast text={toastText} />
       </div>
     </ACtx.Provider>
@@ -211,18 +214,41 @@ function NewCompanyModal({ onClose, onDone }: { onClose: () => void; onDone: () 
         ) : (
           <>
             <div className="tsb-note green"><Icon n="check" /><div><b>{done.company.name} נפתחה.</b> {me.agency.isDemo ? "בהדגמה לא נשלחת הודעה לצוות." : "הצוות שלנו קיבל הודעה ויקים את הפוליסה בהראל."}</div></div>
-            <div className="tsbm-link"><span>קישור לעובדים</span><code>{done.company.link}</code></div>
-            <div className="tsbm-link"><span>קוד חברה</span><code>{done.company.code}</code></div>
-            <div className="tsb-sub">
-              המנהל/ת נכנס/ת ב-<b dir="ltr">travelsure.co.il/biz/manage</b> עם הנייד <b dir="ltr">{done.managerMobile}</b>, מעלה את רשימת העובדים מאקסל ושולח/ת להם הזמנה.
-            </div>
-            <div className="tsb-row" style={{ gap: 8, flexWrap: "wrap" }}>
-              <button className="tsb-btn sm" onClick={() => copyText(joinText(done.company), toast, "הקישור והקוד הועתקו")}><Icon n="copy" s={18} />העתקת קישור וקוד</button>
-              <a className="tsb-btn ghost sm" href={`https://wa.me/?text=${encodeURIComponent(joinText(done.company))}`} target="_blank" rel="noreferrer">שליחה בוואטסאפ</a>
-              <button className="tsb-btn ghost sm" onClick={onClose}>סגירה</button>
-            </div>
+            <JoinDetails company={done.company} managerMobile={done.managerMobile} onClose={onClose} />
           </>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** Link + code + how the manager signs in. Shown right after opening a company and again from "קישור וקוד". */
+function JoinDetails({ company, managerMobile, onClose }: { company: AgencyCompany; managerMobile?: string; onClose: () => void }) {
+  const { toast } = useAgency();
+  return (
+    <>
+      <div className="tsbm-link"><span>קישור לעובדים</span><code>{company.link}</code></div>
+      <div className="tsbm-link"><span>קוד חברה</span><code>{company.code}</code></div>
+      <div className="tsb-sub">
+        המנהל/ת נכנס/ת ב-<b dir="ltr">travelsure.co.il/biz/manage</b>{" "}
+        {managerMobile ? <>עם הנייד <b dir="ltr">{managerMobile}</b></> : "עם הנייד שנרשם בפתיחת החברה"}, מעלה את רשימת העובדים מאקסל ושולח/ת להם הזמנה.
+      </div>
+      <div className="tsb-row" style={{ gap: 8, flexWrap: "wrap" }}>
+        <button className="tsb-btn sm" onClick={() => copyText(joinText(company), toast, "הקישור והקוד הועתקו")}><Icon n="copy" s={18} />העתקת קישור וקוד</button>
+        <a className="tsb-btn ghost sm" href={`https://wa.me/?text=${encodeURIComponent(joinText(company))}`} target="_blank" rel="noreferrer">שליחה בוואטסאפ</a>
+        <button className="tsb-btn ghost sm" onClick={onClose}>סגירה</button>
+      </div>
+    </>
+  );
+}
+
+/** The same window as after opening, for a company opened earlier. */
+function JoinModal({ company, onClose }: { company: AgencyCompany; onClose: () => void }) {
+  return (
+    <div className="tsbm-modal-back" onClick={onClose}>
+      <div className="tsbm-modal" role="dialog" aria-modal="true" aria-label={"קישור וקוד · " + company.name} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 620 }}>
+        <h2 className="tsb-h" style={{ fontSize: 20 }}>{company.name}</h2>
+        <JoinDetails company={company} managerMobile={company.managerMobile} onClose={onClose} />
       </div>
     </div>
   );

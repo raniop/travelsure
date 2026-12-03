@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { biz, type AgencyCompany, type AgencyEmployee, type Quote } from "../api";
 import { Icon, Pill, Spinner, addDays, ddmm, ddmmyyyy, money, prettyMobile, todayIso, type Tone } from "../ui";
-import { copyText, joinText, useAgency } from "./BizAgency";
+import { joinText, useAgency } from "./BizAgency";
 
 const monthName = (ym: string) => new Date(ym + "-01T00:00:00").toLocaleDateString("he-IL", { month: "long", year: "numeric" });
 const shiftMonth = (ym: string, n: number) => {
@@ -286,7 +286,7 @@ function MonthCard() {
 
 // ======================================================================= לקוחות עסקיים
 export function Clients() {
-  const { ov, toast, newCompany } = useAgency();
+  const { ov, newCompany, showJoin } = useAgency();
   const nav = useNavigate();
   const t = ov!.totals;
   return (
@@ -315,7 +315,7 @@ export function Clients() {
                       <td className="num">{c.abroadNow}</td>
                       <td>
                         <div className="tsb-row" style={{ gap: 6 }}>
-                          <button className="tsb-chip" onClick={() => copyText(joinText(c), toast, "הקישור והקוד הועתקו")}><Icon n="copy" s={16} /> העתקה</button>
+                          <button className="tsb-chip" onClick={() => showJoin(c)}><Icon n="copy" s={16} /> קישור וקוד</button>
                           <a className="tsb-chip tsba-wa" href={`https://wa.me/?text=${encodeURIComponent(joinText(c))}`} target="_blank" rel="noreferrer">וואטסאפ</a>
                         </div>
                       </td>
