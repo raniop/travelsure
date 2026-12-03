@@ -4,19 +4,21 @@
 const BASE = (import.meta.env.VITE_BIZ_API_BASE as string | undefined) || "https://mobile.ophirins.co.il/api/biz";
 const KEY = "tsb_token";
 const MKEY = "tsb_mtoken";
+const AKEY = "tsb_atoken"; // agency portal - its own session, never mixed with an employee's
 
-export type Scope = "app" | "manage";
+export type Scope = "app" | "manage" | "agency";
+const keyOf = (scope: Scope) => (scope === "app" ? KEY : scope === "agency" ? AKEY : MKEY);
 
 export function getToken(scope: Scope = "app"): string | null {
   try {
-    return localStorage.getItem(scope === "app" ? KEY : MKEY);
+    return localStorage.getItem(keyOf(scope));
   } catch {
     return null;
   }
 }
 export function setToken(t: string | null, scope: Scope = "app") {
   try {
-    const k = scope === "app" ? KEY : MKEY;
+    const k = keyOf(scope);
     if (t) localStorage.setItem(k, t);
     else localStorage.removeItem(k);
   } catch {
@@ -81,6 +83,26 @@ export const biz = {
   },
   blob: (p: string, scope: Scope = "app") => req<Blob>("GET", p, undefined, scope),
 };
+
+// ---------- agency portal shapes ----------
+export type AgencyMe = {
+  user: { id: number; firstName: string; lastName?: string; name: string; mobile: string };
+  agency: { id: number; name: string; agentCode?: number; commissionPct?: number; isDemo: boolean };
+  support: { phone: string; whatsapp: string; manager?: string };
+  portalUrl: string;
+};
+export type AgencyCompany = {
+  id: number; name: string; code: string; slug: string; link: string; model: "annual" | "perTrip"; insurer: string;
+  policyNo?: string; policyTo?: string; policyActive: boolean; awaitingPolicy: boolean; tripPriceUsd?: number;
+  employees: number; joined: number; tripsMonth: number; abroadNow: number; isDemo: boolean;
+};
+export type AgencyOverview = {
+  month: string;
+  companies: AgencyCompany[];
+  totals: { companies: number; employees: number; tripsMonth: number; abroadNow: number; pending: number; commissionUsd?: number | null };
+  recent: { id: number; company: string; employee: string; destination: string; fromDate: string; toDate: string; status: string; coverage: string; createdAt: string }[];
+};
+export type AgencyEmployee = { id: number; name: string; department?: string; mobile: string; passportExpiry?: string; status: string; isManager: boolean };
 
 // ---------- shapes ----------
 export type Company = {

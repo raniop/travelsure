@@ -38,6 +38,7 @@ import { lazy, Suspense } from "react";
 // TravelSure Business (employee app + company management) - loaded only on /biz
 const BizApp = lazy(() => import("./biz/BizApp"));
 const BizManage = lazy(() => import("./biz/manage/BizManage"));
+const BizAgency = lazy(() => import("./biz/agency/BizAgency"));
 
 const queryClient = new QueryClient();
 
@@ -48,7 +49,7 @@ const AppContent = () => {
   
   return (
     <>
-      {!isBBQPage && <AccessibilityMenu lift={isBiz && !location.pathname.startsWith("/biz/manage")} left={location.pathname.startsWith("/biz/manage")} />}
+      {!isBBQPage && <AccessibilityMenu lift={isBiz && !location.pathname.startsWith("/biz/manage") && !location.pathname.startsWith("/biz/agency")} left={location.pathname.startsWith("/biz/manage") || location.pathname.startsWith("/biz/agency")} />}
       <ScrollToTop />
       {!isBiz && <ScrollIndicator />}
       <Routes>
@@ -86,6 +87,7 @@ const AppContent = () => {
         <Route path="/kupa" element={<BBQMemberPage />} />
         <Route path="/kupa/:slug" element={<BBQMemberPage />} />
         <Route path="/biz/manage/*" element={<Suspense fallback={null}><BizManage /></Suspense>} />
+        <Route path="/biz/agency/*" element={<Suspense fallback={null}><BizAgency /></Suspense>} />
         <Route path="/biz/*" element={<Suspense fallback={null}><BizApp /></Suspense>} />
         {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
         <Route path="*" element={<NotFound />} />
