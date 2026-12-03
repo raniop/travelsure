@@ -49,6 +49,12 @@ export function Book() {
 
   useEffect(() => { setPicked([]); setQ(""); setDone(null); }, [cid]);
 
+  // a click on a client (side list, or "רישום נסיעה" in the clients page) picks that company - also when this page is already open
+  useEffect(() => {
+    if (pre && cos.some((c) => c.id === pre)) { setCid(pre); window.scrollTo({ top: 0, behavior: "smooth" }); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loc.key]);
+
   // employees of the chosen company (search as you type)
   useEffect(() => {
     if (!co) return;
@@ -236,14 +242,14 @@ export function Book() {
       </section>
 
       <aside className="tsba-aside">
-        <ClientsCard />
+        <ClientsCard selected={cid} />
         <MonthCard />
       </aside>
     </div>
   );
 }
 
-function ClientsCard() {
+function ClientsCard({ selected }: { selected: number | null }) {
   const { ov, newCompany } = useAgency();
   const nav = useNavigate();
   return (
@@ -251,7 +257,7 @@ function ClientsCard() {
       <h2>הלקוחות העסקיים שלך</h2>
       <div className="tsba-clients">
         {ov!.companies.map((c) => (
-          <button key={c.id} className="tsba-client" onClick={() => nav(`/biz/agency?c=${c.id}`)}>
+          <button key={c.id} className={"tsba-client" + (c.id === selected ? " on" : "")} aria-pressed={c.id === selected} onClick={() => nav(`/biz/agency?c=${c.id}`)}>
             <span className="ico" aria-hidden="true"><Icon n="grid" s={20} c="#1D3FBF" /></span>
             <span className="txt">
               <b>{c.name}</b>
