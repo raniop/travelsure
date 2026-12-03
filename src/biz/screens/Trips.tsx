@@ -291,7 +291,7 @@ export function NewTrip() {
             <Icon n={quote.covered ? "shield" : "clock"} />
             <div>
               {me.company.harel && quote.coverage !== "private"
-                ? <><b>פוליסה אישית בהראל, על חשבון החברה.</b> {days} ימים. מספר הפוליסה ואישור באנגלית יגיעו לאפליקציה וב-SMS, בדרך כלל עד יום עסקים.</>
+                ? <><b>{purpose === "private" ? "פוליסה אישית בהראל." : "פוליסה אישית בהראל, על חשבון החברה."}</b> {days} ימים. מספר הפוליסה ואישור באנגלית יגיעו לאפליקציה וב-SMS, בדרך כלל עד יום עסקים.</>
                 : quote.coverage === "perTrip"
                 ? <><b>הפוליסה יוצאת על חשבון החברה.</b> {days} ימים{quote.priceUsd ? ` · ${money(quote.priceUsd, "USD")}` : ""} · מופיע בחשבון החודשי של {me.company.name}.</>
                 : quote.covered ? <><b>מכוסה בפוליסה השנתית של החברה.</b> אין מה לשלם, אישור הביטוח באנגלית מוכן מיד.</>
@@ -299,7 +299,7 @@ export function NewTrip() {
             </div>
           </div>
         )}
-        {me.company.harel && purpose !== "private" && (me.policyMissing?.length ?? 0) > 0 && (
+        {me.company.harel && (me.policyMissing?.length ?? 0) > 0 && (
           <Link to="/biz/me?edit=policy" className="tsb-note orange" style={{ textDecoration: "none" }}>
             <Icon n="doc" /><div><b>לפני ההנפקה חסרים לנו פרטים שלך:</b> {me.policyMissing!.join(", ")}. אפשר לשמור את הנסיעה ולהשלים מיד אחרי.</div>
           </Link>
