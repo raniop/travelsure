@@ -1,0 +1,221 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { biz, type Company } from "../api";
+import { useManage } from "./BizManage";
+import { Icon, Pill, Spinner, ddmm, prettyMobile } from "../ui";
+
+type Emp = {
+  id: number; name: string; firstName: string; lastName?: string; mobile: string; email?: string; department?: string; isManager: boolean;
+  status: "invited" | "joined"; joinedAt?: string; lastInviteAt?: string; tripsYear: number; daysYear: number; passportExpiry?: string;
+  passport: "ok" | "soon" | "expired" | "unknown"; now?: string; nowUntil?: string; next?: string; nextFrom?: string;
+};
+type EmpList = { company: Company; link: string; items: Emp[] };
+
+export default function Employees() {
+  const { toast } = useManage();
+  const [params, setParams] = useSearchParams();
+  const [d, setD] = useState<EmpList | null>(null);
+  const [q, setQ] = useState("");
+  const [edit, setEdit] = useState<Emp | "new" | null>(null);
+  const [imp, setImp] = useState(false);
+  const f = params.get("f") ?? "all";
+  const load = () => biz.get<EmpList>("/manage/employees").then(setD).catch((e) => toast(e.message));
+  useEffect(() => {
+    load();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const items = d?.items ?? [];
+  const warn = (e: Emp) => e.passport !== "ok";
+  const counts = { all: items.length, joined: items.filter((e) => e.status === "joined").length, invited: items.filter((e) => e.status === "invited").length, abroad: items.filter((e) => e.now).length, warn: items.filter(warn).length };
+  const rows = useMemo(() => items.filter((e) =>
+    (f === "all" || (f === "joined" && e.status === "joined") || (f === "invited" && e.status === "invited") || (f === "abroad" && !!e.now) || (f === "warn" && warn(e))) &&
+    (!q || `${e.name} ${e.department ?? ""} ${e.mobile}`.includes(q.trim()))), [items, f, q]);
+
+  const invite = async (ids: number[]) => {
+    try {
+      const r = await biz.post<{ sent: number; skipped: number; failed: number }>("/manage/employees/invite", { ids }, "app");
+      toast(r.sent ? `נשלחו ${r.sent} הודעות SMS${r.skipped ? ` · ${r.skipped} קיבלו כבר היום` : ""}` : r.skipped ? "כבר נשלחה הזמנה היום" : "לא נשלח");
+      load();
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  };
+  const copyLink = async () => {
+    if (!d) return;
+    const text = `${d.company.name} מצרפת אותך לביטוח נסיעות לעבודה של TravelSure Business.\nלהצטרפות: ${d.link}\nקוד חברה: ${d.company.code}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      toast("ההודעה הועתקה. אפשר להדביק בוואטסאפ או במייל");
+    } catch {
+      window.prompt("העתיקו:", text);
+    }
+  };
+
+  if (!d) return <Spinner />;
+  const defs = [
+    { id: "all", label: `כולם · ${counts.all}` }, { id: "joined", label: `הצטרפו · ${counts.joined}` }, { id: "invited", label: `הוזמנו · ${counts.invited}` },
+    { id: "abroad", label: `בחו״ל עכשיו · ${counts.abroad}` }, { id: "warn", label: `דרכון לבדיקה · ${counts.warn}` },
+  ];
+
+  return (
+    <>
+      <div className="tsbm-head">
+        <div style={{ flex: 1 }}>
+          <h1>עובדים</h1>
+          <div className="sub">{counts.all} מבוטחים · {counts.invited} הוזמנו ועוד לא הצטרפו · עובד שעוזב מסירים בלחיצה</div>
+        </div>
+        <button className="tsb-btn sm" style={{ width: "auto" }} onClick={() => setEdit("new")}><Icon n="plus" s={18} c="#fff" />עובד חדש</button>
+      </div>
+
+      <div className="tsbm-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}>
+        <section className="tsbm-panel">
+          <h2>קישור וקוד לכל החברה</h2>
+          <div className="tsbm-link"><code>{d.link.replace("https://", "")}</code><code>{d.company.code}</code></div>
+          <button className="tsb-btn ghost sm" onClick={copyLink}><Icon n="copy" s={18} />העתקת ההודעה לשליחה בוואטסאפ או במייל</button>
+        </section>
+        <section className="tsbm-panel">
+          <h2>ייבוא מאקסל</h2>
+          <div className="tsb-sub">שם פרטי, שם משפחה, נייד, מחלקה. מוסיפים ומעדכנים בבת אחת.</div>
+          <button className="tsb-btn ghost sm" onClick={() => setImp(true)}><Icon n="upload" s={18} />הדבקה מאקסל או קובץ CSV</button>
+        </section>
+        <section className="tsbm-panel">
+          <h2>תזכורת למי שלא הצטרף</h2>
+          <div className="tsb-sub">{counts.invited ? `${counts.invited} עובדים קיבלו הזמנה ועוד לא נכנסו. נשלח להם SMS עם הקישור.` : "כולם הצטרפו לאפליקציה."}</div>
+          <button className="tsb-btn sm" disabled={!counts.invited} onClick={() => invite([])}>שליחת תזכורת ל-{counts.invited}</button>
+        </section>
+      </div>
+
+      <section className="tsbm-panel">
+        <div className="tsbm-toolbar">
+          {defs.map((x) => (
+            <button key={x.id} className="tsb-chip" aria-pressed={f === x.id} style={f === x.id ? { background: "var(--navy)", color: "#fff", borderColor: "var(--navy)" } : undefined}
+              onClick={() => setParams(x.id === "all" ? {} : { f: x.id })}>{x.label}</button>
+          ))}
+          <div style={{ flex: 1 }} />
+          <label htmlFor="empSearch" className="tsb-sub" style={{ position: "absolute", left: -9999 }}>חיפוש עובד</label>
+          <input id="empSearch" className="tsb-input" style={{ height: 42, maxWidth: 280 }} placeholder="חיפוש לפי שם, נייד או מחלקה" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+        <div className="tsbm-tablewrap">
+          <table className="tsbm-table">
+            <thead><tr><th>עובד</th><th>מחלקה</th><th>אפליקציה</th><th>נסיעות השנה</th><th>ימים בחו״ל</th><th>דרכון</th><th>עכשיו</th><th /></tr></thead>
+            <tbody>
+              {rows.map((e) => (
+                <tr key={e.id}>
+                  <td><div style={{ fontWeight: 600, color: "var(--navy)" }}>{e.name}{e.isManager && <span className="tsb-sub"> · מנהל/ת</span>}</div><div className="tsb-sub" dir="ltr" style={{ textAlign: "right" }}>{prettyMobile(e.mobile)}</div></td>
+                  <td>{e.department}</td>
+                  <td>{e.status === "joined" ? <Pill tone="green">מחובר</Pill> : <Pill tone="orange">הוזמן</Pill>}</td>
+                  <td className="num">{e.tripsYear}</td>
+                  <td className="num">{e.daysYear}</td>
+                  <td style={{ color: e.passport === "ok" ? undefined : e.passport === "unknown" ? "var(--orange)" : "var(--red)", fontWeight: e.passport === "ok" ? 400 : 600 }}>
+                    {e.passportExpiry ? new Date(e.passportExpiry).toLocaleDateString("he-IL", { month: "2-digit", year: "numeric" }) : "לא הוזן"}
+                  </td>
+                  <td>{e.now ? <Pill tone="blue">{e.now.split(",")[0]}</Pill> : e.next ? <span className="tsb-sub">יוצא/ת {ddmm(e.nextFrom)}</span> : <span className="tsb-sub">בארץ</span>}</td>
+                  <td style={{ whiteSpace: "nowrap" }}>
+                    {e.status === "invited" && <button className="tsb-chip" onClick={() => invite([e.id])}>שליחה שוב</button>}{" "}
+                    <button className="tsb-chip" onClick={() => setEdit(e)}>פרטים</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {rows.length === 0 && <div className="tsb-empty">אין עובדים ברשימה הזאת</div>}
+        </div>
+      </section>
+      {edit && <EmpModal emp={edit === "new" ? null : edit} onClose={() => setEdit(null)} onDone={(m) => { setEdit(null); toast(m); load(); }} />}
+      {imp && <ImportModal onClose={() => setImp(false)} onDone={(m) => { setImp(false); toast(m); load(); }} />}
+    </>
+  );
+}
+
+function EmpModal({ emp, onClose, onDone }: { emp: Emp | null; onClose: () => void; onDone: (m: string) => void }) {
+  const [v, setV] = useState({ firstName: emp?.firstName ?? "", lastName: emp?.lastName ?? "", mobile: emp?.mobile ?? "", email: emp?.email ?? "", department: emp?.department ?? "", isManager: emp?.isManager ?? false, passportExpiry: emp?.passportExpiry?.slice(0, 10) ?? "" });
+  const [err, setErr] = useState<string | null>(null);
+  const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement>) => setV({ ...v, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
+  const save = async () => {
+    setErr(null);
+    try {
+      const body = { ...v, passportExpiry: v.passportExpiry || null };
+      if (emp) await biz.put(`/manage/employees/${emp.id}`, body);
+      else await biz.post("/manage/employees", body);
+      onDone(emp ? "נשמר" : "העובד נוסף. אפשר לשלוח לו הזמנה");
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  };
+  const remove = async () => {
+    if (!emp || !window.confirm(`להסיר את ${emp.name}? הכיסוי שלו בפוליסה נגמר היום.`)) return;
+    try {
+      await biz.del(`/manage/employees/${emp.id}`);
+      onDone("העובד הוסר");
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  };
+  return (
+    <div className="tsbm-modal-back" onClick={onClose}>
+      <div className="tsbm-modal" role="dialog" aria-modal="true" aria-label="עובד" onClick={(e) => e.stopPropagation()}>
+        <h2 className="tsb-h" style={{ fontSize: 20 }}>{emp ? emp.name : "עובד חדש"}</h2>
+        <div className="tsb-row" style={{ gap: 10 }}>
+          <div className="tsb-field tsb-grow"><label htmlFor="ef">שם פרטי</label><input id="ef" className="tsb-input" value={v.firstName} onChange={set("firstName")} /></div>
+          <div className="tsb-field tsb-grow"><label htmlFor="el">שם משפחה</label><input id="el" className="tsb-input" value={v.lastName} onChange={set("lastName")} /></div>
+        </div>
+        <div className="tsb-row" style={{ gap: 10 }}>
+          <div className="tsb-field tsb-grow"><label htmlFor="em">נייד</label><input id="em" className="tsb-input ltr" value={v.mobile} onChange={set("mobile")} /></div>
+          <div className="tsb-field tsb-grow"><label htmlFor="ed">מחלקה</label><input id="ed" className="tsb-input" value={v.department} onChange={set("department")} /></div>
+        </div>
+        <div className="tsb-row" style={{ gap: 10 }}>
+          <div className="tsb-field tsb-grow"><label htmlFor="ee">מייל</label><input id="ee" className="tsb-input ltr" value={v.email} onChange={set("email")} /></div>
+          <div className="tsb-field tsb-grow"><label htmlFor="ep">תוקף דרכון</label><input id="ep" type="date" className="tsb-input" value={v.passportExpiry} onChange={set("passportExpiry")} /></div>
+        </div>
+        <label className="tsb-row"><input type="checkbox" checked={v.isManager} onChange={set("isManager")} /> מנהל/ת (רואה את מסך הניהול ומאשר/ת הוצאות)</label>
+        {err && <div className="tsb-err" role="alert">{err}</div>}
+        <div className="tsb-row" style={{ gap: 8 }}>
+          <button className="tsb-btn sm" onClick={save}>שמירה</button>
+          <button className="tsb-btn ghost sm" onClick={onClose}>ביטול</button>
+        </div>
+        {emp && <button className="tsb-btn ghost sm" style={{ color: "var(--red)" }} onClick={remove}>הסרת העובד (עזב את החברה)</button>}
+      </div>
+    </div>
+  );
+}
+
+/** Paste rows straight from Excel (tab separated) or open a CSV. Columns: first, last, mobile, department[, email]. */
+function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: (m: string) => void }) {
+  const [text, setText] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const rows = text.split(/\r?\n/).map((l) => l.split(/\t|,|;/).map((x) => x.trim().replace(/^"|"$/g, ""))).filter((r) => r.some(Boolean))
+    .filter((r) => /\d{9,}/.test(r.join("").replace(/\D/g, "")) || r.length >= 3)
+    .filter((r) => !/נייד|טלפון|mobile/i.test(r.join(" ")))
+    .map((r) => ({ firstName: r[0], lastName: r[1], mobile: r[2], department: r[3], email: r[4] }));
+  const go = async () => {
+    setErr(null);
+    setBusy(true);
+    try {
+      const r = await biz.post<{ added: number; updated: number; errors: string[] }>("/manage/employees/import", rows);
+      if (r.errors.length) setErr(r.errors.slice(0, 5).join(" · "));
+      onDone(`נוספו ${r.added} · עודכנו ${r.updated}${r.errors.length ? ` · ${r.errors.length} שורות לא נקלטו` : ""}`);
+    } catch (e) {
+      setErr((e as Error).message);
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="tsbm-modal-back" onClick={onClose}>
+      <div className="tsbm-modal" role="dialog" aria-modal="true" aria-label="ייבוא עובדים" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 640 }}>
+        <h2 className="tsb-h" style={{ fontSize: 20 }}>ייבוא עובדים</h2>
+        <div className="tsb-sub">מעתיקים מהאקסל את העמודות <b>שם פרטי · שם משפחה · נייד · מחלקה</b> (ואפשר גם מייל) ומדביקים כאן. עובד שכבר קיים לפי הנייד מתעדכן.</div>
+        <textarea className="tsb-input" style={{ minHeight: 180, direction: "rtl" }} value={text} onChange={(e) => setText(e.target.value)} placeholder={"דנה\tכהן\t050-1234567\tמכירות"} aria-label="שורות מהאקסל" />
+        <input ref={fileRef} type="file" accept=".csv,text/csv,text/plain" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) setText(await f.text()); }} />
+        <button className="tsb-btn ghost sm" onClick={() => fileRef.current?.click()}><Icon n="upload" s={18} />או פתיחת קובץ CSV</button>
+        {rows.length > 0 && <div className="tsb-sub">נמצאו {rows.length} שורות · לדוגמה: {rows[0].firstName} {rows[0].lastName} · {rows[0].mobile}</div>}
+        {err && <div className="tsb-err" role="alert">{err}</div>}
+        <div className="tsb-row" style={{ gap: 8 }}>
+          <button className="tsb-btn sm" disabled={busy || rows.length === 0} onClick={go}>ייבוא {rows.length || ""} עובדים</button>
+          <button className="tsb-btn ghost sm" onClick={onClose}>ביטול</button>
+        </div>
+      </div>
+    </div>
+  );
+}

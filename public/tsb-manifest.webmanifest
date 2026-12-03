@@ -1,0 +1,18 @@
+{
+  "name": "TravelSure Business",
+  "short_name": "TravelSure",
+  "description": "ביטוח נסיעות לעובדים, הוצאות ותביעות - באפליקציה אחת",
+  "id": "/biz",
+  "start_url": "/biz",
+  "scope": "/biz",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F3F5F8",
+  "theme_color": "#000144",
+  "dir": "rtl",
+  "lang": "he",
+  "icons": [
+    { "src": "/tsb-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/tsb-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

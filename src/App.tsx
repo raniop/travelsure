@@ -33,18 +33,24 @@ import MockupV2 from "./pages/MockupV2";
 import MockupPurchase from "./pages/MockupPurchase";
 import PurchaseV2 from "./pages/PurchaseV2";
 import NotFound from "./pages/NotFound";
+import { lazy, Suspense } from "react";
+
+// TravelSure Business (employee app + company management) - loaded only on /biz
+const BizApp = lazy(() => import("./biz/BizApp"));
+const BizManage = lazy(() => import("./biz/manage/BizManage"));
 
 const queryClient = new QueryClient();
 
 const AppContent = () => {
   const location = useLocation();
   const isBBQPage = location.pathname === "/bbq" || location.pathname === "/bbq/me" || location.pathname.startsWith("/kupa") || location.pathname === "/on-the-fire";
+  const isBiz = location.pathname === "/biz" || location.pathname.startsWith("/biz/");
   
   return (
     <>
-      {!isBBQPage && <AccessibilityMenu />}
+      {!isBBQPage && <AccessibilityMenu lift={isBiz && !location.pathname.startsWith("/biz/manage")} left={location.pathname.startsWith("/biz/manage")} />}
       <ScrollToTop />
-      <ScrollIndicator />
+      {!isBiz && <ScrollIndicator />}
       <Routes>
         <Route path="/" element={<MockupV2 />} />
         <Route path="/purchase" element={<Purchase />} />
@@ -79,6 +85,8 @@ const AppContent = () => {
         <Route path="/bbq/me" element={<BBQMemberPage />} />
         <Route path="/kupa" element={<BBQMemberPage />} />
         <Route path="/kupa/:slug" element={<BBQMemberPage />} />
+        <Route path="/biz/manage/*" element={<Suspense fallback={null}><BizManage /></Suspense>} />
+        <Route path="/biz/*" element={<Suspense fallback={null}><BizApp /></Suspense>} />
         {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
         <Route path="*" element={<NotFound />} />
       </Routes>

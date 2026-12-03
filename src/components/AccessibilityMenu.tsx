@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Accessibility, Plus, Minus, Moon, Sun, Type, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-const AccessibilityMenu = () => {
+// lift: sits above a bottom tab bar (TravelSure Business app); left: keeps clear of a right-hand sidebar (TravelSure Business management)
+const AccessibilityMenu = ({ lift = false, left = false }: { lift?: boolean; left?: boolean }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [fontSize, setFontSize] = useState(100);
   const [highContrast, setHighContrast] = useState(false);
@@ -43,7 +44,7 @@ const AccessibilityMenu = () => {
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3">
+    <div className={`fixed ${lift ? "bottom-24" : "bottom-6"} ${left ? "left-6 items-start" : "right-6 items-end"} z-50 flex flex-col gap-3`}>
       {/* Menu Options */}
       <div
         className={`flex flex-col gap-2 transition-all duration-300 ${
