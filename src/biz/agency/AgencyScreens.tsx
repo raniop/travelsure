@@ -25,11 +25,10 @@ const companyNote = (c: AgencyCompany) =>
 type Done = { results: { userId: number; name: string; ok: boolean; error?: string; notified?: boolean; demo?: boolean }[]; quote: Quote };
 
 export function Book() {
-  const { me, ov, reload, toast, newCompany } = useAgency();
+  const { ov, reload, toast, newCompany } = useAgency();
   const cos = ov!.companies;
   const loc = useLocation();
   const pre = Number(new URLSearchParams(loc.search).get("c")) || null;
-  const [kind, setKind] = useState<"biz" | "private">("biz");
   const [cid, setCid] = useState<number | null>(pre && cos.some((c) => c.id === pre) ? pre : cos[0]?.id ?? null);
   const co = cos.find((c) => c.id === cid) ?? null;
 
@@ -119,27 +118,16 @@ export function Book() {
       <section className="tsbm-panel tsba-book">
         <div className="tsba-bookhead">
           <h1>ביטוח לנוסע</h1>
-          <div role="group" aria-label="סוג לקוח" className="tsba-kind">
-            <button aria-pressed={kind === "private"} onClick={() => setKind("private")}>לקוח פרטי</button>
-            <button aria-pressed={kind === "biz"} onClick={() => setKind("biz")}>לקוח עסקי</button>
-          </div>
         </div>
 
-        {kind === "private" && (
-          <div className="tsba-private">
-            <div>הנפקת ביטוח ללקוח פרטי נשארת בפורטל הסוכנים הרגיל, בדיוק כמו היום.</div>
-            <a className="tsb-btn sm" href={me.portalUrl} target="_blank" rel="noreferrer" style={{ width: "auto", alignSelf: "flex-start" }}>לפורטל הרגיל ↗</a>
-          </div>
-        )}
-
-        {kind === "biz" && cos.length === 0 && (
+        {cos.length === 0 && (
           <div className="tsba-private">
             <div>עוד אין לך לקוחות עסקיים. פותחים חברה בדקה, והעובדים שלה מקבלים קישור וקוד.</div>
             <button className="tsb-btn sm" style={{ width: "auto", alignSelf: "flex-start" }} onClick={newCompany}>+ צירוף חברה חדשה</button>
           </div>
         )}
 
-        {kind === "biz" && co && done && (
+        {co && done && (
           <div className="tsba-done">
             <div className={`tsb-note ${done.quote.covered ? "green" : "orange"}`}>
               <Icon n={done.quote.covered ? "check" : "clock"} />
@@ -165,7 +153,7 @@ export function Book() {
           </div>
         )}
 
-        {kind === "biz" && co && !done && (
+        {co && !done && (
           <div className="tsba-form">
             <div className="tsba-grid">
               <div className="tsb-field">
@@ -249,7 +237,7 @@ export function Book() {
 
       <aside className="tsba-aside">
         <ClientsCard />
-        <CommissionCard />
+        <MonthCard />
       </aside>
     </div>
   );
@@ -273,20 +261,19 @@ function ClientsCard() {
         ))}
       </div>
       <button className="tsba-add" onClick={newCompany}>+ צירוף חברה חדשה</button>
-      <div className="tsb-sub" style={{ lineHeight: 1.5 }}>חברה חדשה מקבלת קישור וקוד לעובדים, ואת/ה מקבל/ת עמלה על כל נסיעה שלהם, גם כשהעובד נרשם לבד באפליקציה.</div>
+      <div className="tsb-sub" style={{ lineHeight: 1.5 }}>חברה חדשה מקבלת קישור וקוד לעובדים. כל הנסיעות שלהם מופיעות אצלך, גם כשהעובד נרשם לבד באפליקציה.</div>
     </section>
   );
 }
 
-function CommissionCard() {
-  const { me, ov } = useAgency();
+function MonthCard() {
+  const { ov } = useAgency();
   const t = ov!.totals;
-  const pct = me.agency.commissionPct;
   return (
     <Link to="/biz/agency/report" className="tsba-comm">
-      <div className="l">עמלות מלקוחות עסקיים · {monthName(ov!.month)}</div>
-      <div className="n">{t.commissionUsd != null ? money(t.commissionUsd, "USD", 0) : `${t.tripsMonth} נסיעות`}</div>
-      <div className="l">{t.commissionUsd != null ? `${t.tripsMonth} נסיעות · ` : ""}{t.companies} חברות · {pct != null ? `עמלה ${pct}%` : "העמלה לפי ההסכם שלך"}</div>
+      <div className="l">נסיעות של לקוחות עסקיים · {monthName(ov!.month)}</div>
+      <div className="n">{t.tripsMonth} נסיעות</div>
+      <div className="l">{t.companies} חברות · {t.abroadNow} בחו״ל עכשיו</div>
     </Link>
   );
 }
@@ -358,12 +345,12 @@ export function Clients() {
   );
 }
 
-// ======================================================================= דוחות ועמלות
-type ReportRow = { id: number; companyId: number; company: string; employee: string; destination: string; fromDate: string; toDate: string; days: number; coverage: string; status: string; createdBy: string; priceUsd?: number; commissionUsd?: number };
+// ======================================================================= דוחות
+type ReportRow = { id: number; companyId: number; company: string; employee: string; destination: string; fromDate: string; toDate: string; days: number; coverage: string; status: string; createdBy: string; priceUsd?: number };
 type ReportData = {
-  month: string; commissionPct?: number | null; rows: ReportRow[];
-  byCompany: { id: number; name: string; model: string; trips: number; priceUsd: number; commissionUsd?: number | null }[];
-  totals: { trips: number; companies: number; commissionUsd?: number | null };
+  month: string; rows: ReportRow[];
+  byCompany: { id: number; name: string; model: string; trips: number; priceUsd: number }[];
+  totals: { trips: number; companies: number };
 };
 const BY: Record<string, string> = { app: "העובד באפליקציה", manager: "מנהל החברה", agency: "את/ה בפורטל" };
 
@@ -377,10 +364,10 @@ export function Report() {
   }, [month, toast]);
   const csv = useMemo(() => {
     if (!d) return "";
-    const head = ["תאריך יציאה", "תאריך חזרה", "ימים", "חברה", "עובד", "יעד", "מסלול", "מצב", "נרשם על ידי", "מחיר $", "עמלה $"];
+    const head = ["תאריך יציאה", "תאריך חזרה", "ימים", "חברה", "עובד", "יעד", "מסלול", "מצב", "נרשם על ידי", "מחיר $"];
     const esc = (s: unknown) => `"${String(s ?? "").replace(/"/g, '""')}"`;
     return "﻿" + [head, ...d.rows.map((r) => [ddmmyyyy(r.fromDate), ddmmyyyy(r.toDate), r.days, r.company, r.employee, r.destination,
-      r.coverage === "annual" ? "פוליסה שנתית" : "לכל נסיעה", r.status === "insured" ? "מבוטח" : "ממתין", BY[r.createdBy] ?? r.createdBy, r.priceUsd ?? "", r.commissionUsd ?? ""])]
+      r.coverage === "annual" ? "פוליסה שנתית" : "לכל נסיעה", r.status === "insured" ? "מבוטח" : "ממתין", BY[r.createdBy] ?? r.createdBy, r.priceUsd ?? ""])]
       .map((row) => row.map(esc).join(",")).join("\r\n");
   }, [d]);
   const download = () => {
@@ -395,7 +382,7 @@ export function Report() {
     <>
       <div className="tsbm-head">
         <div className="tsb-grow">
-          <h1>דוחות ועמלות</h1>
+          <h1>דוחות</h1>
           <div className="sub">כל הנסיעות של הלקוחות העסקיים שלך, לפי חודש היציאה. נסיעות פרטיות של עובדים לא מוצגות.</div>
         </div>
         <div className="tsb-row" style={{ gap: 6 }}>
@@ -409,7 +396,6 @@ export function Report() {
           <div className="tsbm-kpis tsba-kpis">
             <div className="tsbm-kpi"><span className="l">נסיעות</span><span className="n">{d.totals.trips}</span></div>
             <div className="tsbm-kpi"><span className="l">חברות עם נסיעות</span><span className="n">{d.totals.companies}</span></div>
-            <div className="tsbm-kpi"><span className="l">עמלה</span><span className="n">{d.totals.commissionUsd != null ? money(d.totals.commissionUsd, "USD", 0) : "לפי ההסכם"}</span>{d.commissionPct != null && <span className="l">{d.commissionPct}% מהפרמיה</span>}</div>
           </div>
           <section className="tsbm-panel">
             <div className="tsb-row"><h2 className="tsb-grow">לפי חברה</h2>
@@ -417,14 +403,13 @@ export function Report() {
             {d.byCompany.length === 0 ? <div className="tsb-empty">אין נסיעות בחודש הזה</div> : (
               <div className="tsbm-tablewrap">
                 <table className="tsbm-table">
-                  <thead><tr><th>חברה</th><th>מסלול</th><th>נסיעות</th><th>פרמיה לפי נסיעה</th><th>עמלה</th></tr></thead>
+                  <thead><tr><th>חברה</th><th>מסלול</th><th>נסיעות</th><th>פרמיה לפי נסיעה</th></tr></thead>
                   <tbody>
                     {d.byCompany.map((c) => (
                       <tr key={c.id}>
                         <td><b>{c.name}</b></td><td>{c.model === "annual" ? "פוליסה שנתית" : "ביטוח לכל נסיעה"}</td>
                         <td className="num">{c.trips}</td>
                         <td className="num">{c.priceUsd ? money(c.priceUsd, "USD", 0) : "–"}</td>
-                        <td className="num">{c.commissionUsd != null ? money(c.commissionUsd, "USD", 0) : "לפי ההסכם"}</td>
                       </tr>
                     ))}
                   </tbody>

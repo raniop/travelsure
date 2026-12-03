@@ -87,9 +87,8 @@ export const biz = {
 // ---------- agency portal shapes ----------
 export type AgencyMe = {
   user: { id: number; firstName: string; lastName?: string; name: string; mobile: string };
-  agency: { id: number; name: string; agentCode?: number; commissionPct?: number; isDemo: boolean };
+  agency: { id: number; name: string; agentCode?: number; isDemo: boolean };
   support: { phone: string; whatsapp: string; manager?: string };
-  portalUrl: string;
 };
 export type AgencyCompany = {
   id: number; name: string; code: string; slug: string; link: string; model: "annual" | "perTrip"; insurer: string;
@@ -99,7 +98,7 @@ export type AgencyCompany = {
 export type AgencyOverview = {
   month: string;
   companies: AgencyCompany[];
-  totals: { companies: number; employees: number; tripsMonth: number; abroadNow: number; pending: number; commissionUsd?: number | null };
+  totals: { companies: number; employees: number; tripsMonth: number; abroadNow: number; pending: number };
   recent: { id: number; company: string; employee: string; destination: string; fromDate: string; toDate: string; status: string; coverage: string; createdAt: string }[];
 };
 export type AgencyEmployee = { id: number; name: string; department?: string; mobile: string; passportExpiry?: string; status: string; isManager: boolean };

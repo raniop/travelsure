@@ -21,7 +21,7 @@ export const useAgency = () => useContext(ACtx)!;
 const NAV = [
   { to: "/biz/agency", label: "ביטוח לנוסע" },
   { to: "/biz/agency/clients", label: "לקוחות עסקיים" },
-  { to: "/biz/agency/report", label: "דוחות ועמלות" },
+  { to: "/biz/agency/report", label: "דוחות" },
 ];
 
 export default function BizAgency() {
@@ -88,7 +88,6 @@ export default function BizAgency() {
             {NAV.map((n) => (
               <Link key={n.to} to={n.to} className={isOn(n.to) ? "on" : ""} aria-current={isOn(n.to) ? "page" : undefined}>{n.label}</Link>
             ))}
-            <a href={me.portalUrl} target="_blank" rel="noreferrer" className="ext">הפורטל הרגיל ↗</a>
           </nav>
           <div className="tsba-who">
             <span>{me.agency.name}{me.agency.agentCode ? ` · קוד ${me.agency.agentCode}` : ""}</span>
@@ -266,11 +265,11 @@ function AgencyLogin({ onIn }: { onIn: (t: string) => void }) {
       <div className="tsbm-side tsba-loginside">
         <div className="tsb-brand"><BrandMark /><div className="name">TravelSure</div><div className="tag">Business · פורטל סוכנים</div></div>
         <h1>הלקוחות העסקיים שלך, עם ביטוח נסיעות שעובד לבד.</h1>
-        <p>פותחים חברה בדקה, העובדים נרשמים באפליקציה, ואת/ה מקבל/ת עמלה על כל נסיעה שלהם. הביטוח של הראל, השירות של אופיר ושות׳.</p>
+        <p>פותחים חברה בדקה, העובדים נרשמים באפליקציה, וכל הנסיעות שלהם אצלך במקום אחד. הביטוח של הראל, השירות של אופיר ושות׳.</p>
         <ul className="tsba-points">
           <li>רישום נסיעה לעובד של לקוח עסקי, בלי טפסים</li>
           <li>אישור ביטוח באנגלית יוצא לעובד מיד</li>
-          <li>כל הלקוחות העסקיים והעמלות במקום אחד</li>
+          <li>כל הלקוחות העסקיים והנסיעות שלהם במקום אחד</li>
         </ul>
       </div>
       <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
