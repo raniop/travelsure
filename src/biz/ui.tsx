@@ -1,5 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import ophirLogo from "@/assets/ophir-logo.png";
+
+/** Our logo (the U with the plane, same file as the site header) on a white tile. */
+export function BrandMark() {
+  return <div className="logo"><img src={ophirLogo} alt="" /></div>;
+}
 
 // ---------- icons (stroke paths from the approved mockup) ----------
 export const IC = {

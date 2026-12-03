@@ -90,7 +90,8 @@ textarea.tsb-input { height: auto; min-height: 96px; padding: 12px 14px; resize:
 /* join */
 .tsb-hero { background: var(--navy); color: #fff; padding: 44px 24px 64px; display: flex; flex-direction: column; gap: 20px; }
 .tsb-brand { display: flex; align-items: center; gap: 10px; }
-.tsb-brand .logo { width: 40px; height: 40px; border-radius: 12px; background: var(--green-hi); display: flex; align-items: center; justify-content: center; }
+.tsb-brand .logo { width: 44px; height: 44px; border-radius: 12px; background: #fff; display: flex; align-items: center; justify-content: center; padding: 5px; box-sizing: border-box; flex-shrink: 0; }
+.tsb-brand .logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .tsb-brand .name { font-family: 'Rubik', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: .2px; }
 .tsb-brand .tag { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, .14); }
 .tsb-hero h1 { margin: 0; font-weight: 700; font-size: 30px; line-height: 1.2; text-wrap: balance; }

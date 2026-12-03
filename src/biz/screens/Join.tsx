@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { biz } from "../api";
-import { Icon } from "../ui";
+import { BrandMark, Icon } from "../ui";
 
 type Found = { name: string; model: string; policyActive: boolean; code?: string };
 
@@ -70,7 +70,7 @@ export default function Join({ onIn, slug }: { onIn: (token: string) => void; sl
     <div className="tsb" style={{ minHeight: "100dvh" }}>
       <div className="tsb-hero">
         <div className="tsb-brand">
-          <div className="logo"><Icon n="shield" c="#fff" /></div>
+          <BrandMark />
           <div className="name">TravelSure</div>
           <div className="tag">Business</div>
         </div>

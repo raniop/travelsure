@@ -3,7 +3,7 @@ import { Link, Route, Routes, useLocation } from "react-router-dom";
 import "../biz.css";
 import { biz, getToken, setToken, type Me } from "../api";
 import { usePwaHead } from "../BizApp";
-import { Icon, type IconName, Spinner, Toast, useToast, waLink } from "../ui";
+import { BrandMark, Icon, type IconName, Spinner, Toast, useToast, waLink } from "../ui";
 import Overview from "./Overview";
 import Employees from "./Employees";
 import Trips from "./Trips";
@@ -76,7 +76,7 @@ export default function BizManage() {
       <div className="tsbm">
         <aside className="tsbm-side">
           <div className="tsb-brand" style={{ padding: "0 8px 6px" }}>
-            <div className="logo"><Icon n="shield" c="#fff" /></div>
+            <BrandMark />
             <div><div className="name" style={{ fontSize: 18 }}>TravelSure</div><div style={{ fontSize: 12, color: "#C9CEE6" }}>Business · ניהול</div></div>
           </div>
           <div className="co">{c.name}</div>
@@ -172,7 +172,7 @@ function ManagerLogin({ onIn }: { onIn: (t: string) => void }) {
   return (
     <div className="tsbm" style={{ alignItems: "stretch" }}>
       <div className="tsbm-side" style={{ width: "42%", maxWidth: 560, padding: 48, justifyContent: "center", gap: 22, position: "static", height: "auto", minHeight: "100dvh" }}>
-        <div className="tsb-brand"><div className="logo"><Icon n="shield" c="#fff" /></div><div className="name">TravelSure</div><div className="tag">Business · ניהול</div></div>
+        <div className="tsb-brand"><BrandMark /><div className="name">TravelSure</div><div className="tag">Business · ניהול</div></div>
         <h1 style={{ margin: 0, fontSize: 32, lineHeight: 1.2, color: "#fff" }}>כל הנסיעות של העובדים, במקום אחד.</h1>
         <p style={{ margin: 0, color: "#D9DDF0", fontSize: 16, lineHeight: 1.6 }}>מי בחו״ל עכשיו, אישור הוצאות בלחיצה, תביעות וחשבונות. הביטוח של הראל, השירות של אופיר ושות׳.</p>
       </div>
