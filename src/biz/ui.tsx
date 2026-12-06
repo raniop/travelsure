@@ -118,7 +118,7 @@ export const CATEGORY: Record<string, { label: string; icon: IconName }> = {
   phone: { label: "תקשורת", icon: "laptop" },
   other: { label: "אחר", icon: "other" },
 };
-export const CLAIM_TYPES: { id: string; label: string; icon: IconName }[] = [
+const CLAIM_TYPES_ALL: { id: string; label: string; icon: IconName }[] = [
   { id: "medical", label: "הוצאות רפואיות", icon: "doctor" },
   { id: "baggage", label: "כבודה ומסמכים", icon: "bag" },
   { id: "flight", label: "עיכוב או ביטול טיסה", icon: "clock" },
@@ -126,7 +126,10 @@ export const CLAIM_TYPES: { id: string; label: string; icon: IconName }[] = [
   { id: "car", label: "רכב שכור", icon: "car" },
   { id: "device", label: "מחשב או טלפון", icon: "laptop" },
 ];
-export const claimLabel = (t: string) => CLAIM_TYPES.find((x) => x.id === t)?.label ?? t;
+/** New claims: only what BIZ_COVER covers (Rani 2026-12-06: flight delay is a travel agent's matter; cover = the 4 lines).
+ *  Flight / rental car / device stay in CLAIM_TYPES_ALL so older claims keep their names. */
+export const CLAIM_TYPES = CLAIM_TYPES_ALL.filter((x) => ["medical", "baggage", "cancel"].includes(x.id));
+export const claimLabel = (t: string) => CLAIM_TYPES_ALL.find((x) => x.id === t)?.label ?? t;
 export const CLAIM_STATUS: Record<string, { label: string; tone: Tone }> = {
   sent: { label: "נשלחה", tone: "blue" },
   docs: { label: "חסרים מסמכים", tone: "orange" },

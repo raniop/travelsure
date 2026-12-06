@@ -136,16 +136,6 @@ export function TripPage() {
           {t.policyNo && <div className="tsb-sub">פוליסה: <b dir="ltr">{t.policyNo}</b> · {d.company.insurer}</div>}
         </div>
 
-        {(t.phase === "upcoming" || t.phase === "now") && (
-          <div className="tsb-note" style={{ flexDirection: "column", borderRadius: 20, padding: "14px 16px", gap: 10 }}>
-            <div className="tsb-row" style={{ alignItems: "flex-start", gap: 12 }}>
-              <Icon n="lounge" s={24} c="#1D3FBF" />
-              <div style={{ fontSize: 15 }}><b>הטיסה מתעכבת או בוטלה?</b> כתבו לנו ונטפל: טיסה חלופית, מלון ופיצוי לפי הכיסוי. שמרו את אישור העיכוב מחברת התעופה.</div>
-            </div>
-            <a className="tsb-btn blue-o sm" href={waLink(wa, `שלום, אני ${me.user.name} מ${me.company.name}. הטיסה שלי ${t.flightNo || ""} ל${t.destination} מתעכבת.`)} target="_blank" rel="noreferrer">כתבו לנו בוואטסאפ</a>
-          </div>
-        )}
-
         <div className="tsb-card lg" style={{ gap: 10 }}>
           <h2 className="tsb-h">מה מכוסה בנסיעה הזאת</h2>
           {COVER.map((c) => (

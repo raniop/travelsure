@@ -22,7 +22,7 @@ const ACTIONS: { label: string; to: string; icon: IconName }[] = [
   { label: "תביעה", to: "/biz/claim", icon: "doc" },
   { label: "רופא בחו״ל", to: "/biz/help#doctor", icon: "doctor" },
   { label: "מט״ח", to: "/biz/help#fx", icon: "fx" },
-  { label: "עיכוב בטיסה", to: "/biz/help#delay", icon: "lounge" },
+  { label: "אישור ביטוח", to: "/biz/certificate", icon: "download" },
 ];
 
 export default function Home() {

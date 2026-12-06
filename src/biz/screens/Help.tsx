@@ -26,7 +26,6 @@ export default function Help() {
   ];
   const cases: { id: string; label: string; to: string; ext?: boolean }[] = [
     { id: "bag", label: "המזוודה לא הגיעה", to: "/biz/claim?type=baggage" },
-    { id: "delay", label: "הטיסה בוטלה או מתעכבת", to: waLink(s.whatsapp, hi + "הטיסה שלי מתעכבת / בוטלה."), ext: true },
     { id: "passport", label: "הלך לי הדרכון", to: waLink(s.whatsapp, hi + "איבדתי את הדרכון בחו״ל."), ext: true },
     { id: "med", label: "הייתי אצל רופא ושילמתי", to: "/biz/claim?type=medical" },
   ];
