@@ -5,9 +5,11 @@
 
 type Row = [city: string, country: string, aliases?: string];
 
-// country entries (city = "") are offered too, so "איט" brings איטליה first and then its cities
-const ROWS: Row[] = [
-  // ארצות הברית
+// country entries (city = "") are offered too, so "איט" brings איטליה first and then its cities.
+// Grouped by Harel's destination region (the same regions the office's map sends: אירופה = 2 ...), named in English
+// for the English insurance confirmation.
+const BLOCKS: [region: string, rows: Row[]][] = [
+  ["USA", [ // ארצות הברית
   ["", "ארצות הברית", "usa,us,america,united states,ארהב,אמריקה"],
   ["ניו יורק", "ארצות הברית", "new york,nyc,ניויורק,מנהטן"], ["בוסטון", "ארצות הברית", "boston"], ["וושינגטון", "ארצות הברית", "washington,dc,ושינגטון"],
   ["שיקגו", "ארצות הברית", "chicago"], ["לוס אנג'לס", "ארצות הברית", "los angeles,la,לוס אנגלס"], ["סן פרנסיסקו", "ארצות הברית", "san francisco,sf"],
@@ -16,9 +18,9 @@ const ROWS: Row[] = [
   ["דאלאס", "ארצות הברית", "dallas,דלאס"], ["יוסטון", "ארצות הברית", "houston"], ["אוסטין", "ארצות הברית", "austin"], ["דנבר", "ארצות הברית", "denver"],
   ["פילדלפיה", "ארצות הברית", "philadelphia"], ["ניו ג'רזי", "ארצות הברית", "new jersey,ניו גרזי"], ["סן דייגו", "ארצות הברית", "san diego"],
   ["פיניקס", "ארצות הברית", "phoenix"], ["דטרויט", "ארצות הברית", "detroit"], ["מיניאפוליס", "ארצות הברית", "minneapolis"],
-  // קנדה
+  ]], ["Canada", [ // קנדה
   ["", "קנדה", "canada"], ["טורונטו", "קנדה", "toronto"], ["מונטריאול", "קנדה", "montreal"], ["ונקובר", "קנדה", "vancouver"], ["אוטווה", "קנדה", "ottawa"],
-  // אירופה
+  ]], ["Europe", [ // אירופה
   ["", "אנגליה", "england,uk,united kingdom,britain,בריטניה"], ["לונדון", "אנגליה", "london"], ["מנצ'סטר", "אנגליה", "manchester"], ["בירמינגהם", "אנגליה", "birmingham"],
   ["", "סקוטלנד", "scotland"], ["אדינבורו", "סקוטלנד", "edinburgh"], ["גלזגו", "סקוטלנד", "glasgow"],
   ["", "אירלנד", "ireland"], ["דבלין", "אירלנד", "dublin"],
@@ -36,7 +38,7 @@ const ROWS: Row[] = [
   ["", "יוון", "greece"], ["אתונה", "יוון", "athens"], ["סלוניקי", "יוון", "thessaloniki"], ["כרתים", "יוון", "crete"], ["רודוס", "יוון", "rhodes"],
   ["", "קפריסין", "cyprus"], ["לרנקה", "קפריסין", "larnaca"], ["לימסול", "קפריסין", "limassol"], ["פאפוס", "קפריסין", "paphos"], ["ניקוסיה", "קפריסין", "nicosia"],
   ["", "טורקיה", "turkey,turkiye"], ["איסטנבול", "טורקיה", "istanbul"], ["אנטליה", "טורקיה", "antalya"],
-  ["", "צ'כיה", "czech,czechia"], ["פראג", "צ'כיה", "prague"],
+  ["", "צ'כיה", "czechia,czech,czech republic"], ["פראג", "צ'כיה", "prague"],
   ["", "הונגריה", "hungary"], ["בודפשט", "הונגריה", "budapest"],
   ["", "פולין", "poland"], ["ורשה", "פולין", "warsaw"], ["קרקוב", "פולין", "krakow"],
   ["", "רומניה", "romania"], ["בוקרשט", "רומניה", "bucharest"],
@@ -55,7 +57,7 @@ const ROWS: Row[] = [
   ["", "גאורגיה", "georgia,גיאורגיה"], ["טביליסי", "גאורגיה", "tbilisi"], ["בטומי", "גאורגיה", "batumi"],
   ["", "ארמניה", "armenia"], ["ירוואן", "ארמניה", "yerevan"], ["", "אזרבייג'ן", "azerbaijan"], ["באקו", "אזרבייג'ן", "baku"],
   ["", "אוקראינה", "ukraine"], ["קייב", "אוקראינה", "kyiv,kiev"], ["", "רוסיה", "russia"], ["מוסקבה", "רוסיה", "moscow"],
-  // אסיה והמפרץ
+  ]], ["Asia", [ // אסיה והמפרץ
   ["", "איחוד האמירויות", "uae,emirates,אמירויות"], ["דובאי", "איחוד האמירויות", "dubai"], ["אבו דאבי", "איחוד האמירויות", "abu dhabi"],
   ["", "בחריין", "bahrain"], ["מנאמה", "בחריין", "manama"], ["", "ירדן", "jordan"], ["עמאן", "ירדן", "amman"],
   ["", "קטאר", "qatar"], ["דוחה", "קטאר", "doha"], ["", "ערב הסעודית", "saudi arabia,סעודיה"], ["ריאד", "ערב הסעודית", "riyadh"],
@@ -69,24 +71,26 @@ const ROWS: Row[] = [
   ["", "מלזיה", "malaysia"], ["קואלה לומפור", "מלזיה", "kuala lumpur"], ["", "אינדונזיה", "indonesia"], ["ג'קרטה", "אינדונזיה", "jakarta"], ["באלי", "אינדונזיה", "bali"],
   ["", "וייטנאם", "vietnam"], ["הו צ'י מין", "וייטנאם", "ho chi minh,saigon,סייגון"], ["האנוי", "וייטנאם", "hanoi"],
   ["", "נפאל", "nepal"], ["קטמנדו", "נפאל", "kathmandu"], ["", "קזחסטן", "kazakhstan"], ["אלמטי", "קזחסטן", "almaty"], ["", "אוזבקיסטן", "uzbekistan"], ["טשקנט", "אוזבקיסטן", "tashkent"],
-  // אוסטרליה וניו זילנד
+  ]], ["Australia", [ // אוסטרליה וניו זילנד
   ["", "אוסטרליה", "australia"], ["סידני", "אוסטרליה", "sydney"], ["מלבורן", "אוסטרליה", "melbourne"], ["", "ניו זילנד", "new zealand"], ["אוקלנד", "ניו זילנד", "auckland"],
-  // מרכז ודרום אמריקה
+  ]], ["Central & South America", [ // מרכז ודרום אמריקה
   ["", "מקסיקו", "mexico"], ["מקסיקו סיטי", "מקסיקו", "mexico city"], ["קנקון", "מקסיקו", "cancun"],
   ["", "ברזיל", "brazil"], ["סאו פאולו", "ברזיל", "sao paulo"], ["ריו דה ז'ניירו", "ברזיל", "rio de janeiro,ריו"],
   ["", "ארגנטינה", "argentina"], ["בואנוס איירס", "ארגנטינה", "buenos aires"], ["", "צ'ילה", "chile"], ["סנטיאגו", "צ'ילה", "santiago"],
   ["", "פרו", "peru"], ["לימה", "פרו", "lima"], ["", "קולומביה", "colombia"], ["בוגוטה", "קולומביה", "bogota"], ["", "פנמה", "panama"], ["", "קוסטה ריקה", "costa rica"],
-  // אפריקה
+  ]], ["Africa", [ // אפריקה
   ["", "מצרים", "egypt"], ["קהיר", "מצרים", "cairo"], ["", "מרוקו", "morocco"], ["מרקש", "מרוקו", "marrakech"], ["קזבלנקה", "מרוקו", "casablanca"],
   ["", "דרום אפריקה", "south africa"], ["יוהנסבורג", "דרום אפריקה", "johannesburg"], ["קייפטאון", "דרום אפריקה", "cape town"],
   ["", "קניה", "kenya"], ["ניירובי", "קניה", "nairobi"], ["", "ניגריה", "nigeria"], ["לאגוס", "ניגריה", "lagos"], ["", "גאנה", "ghana"], ["אקרה", "גאנה", "accra"],
   ["", "אתיופיה", "ethiopia"], ["אדיס אבבה", "אתיופיה", "addis ababa"], ["", "רואנדה", "rwanda"], ["קיגאלי", "רואנדה", "kigali"],
+  ]],
 ];
+const ROWS: Row[] = BLOCKS.flatMap(([, rows]) => rows);
 
 /** Lower case, letters and digits only: "ניו-יורק" = "ניו יורק" = ניויורק, לוס אנג'לס = לוס אנגלס. */
 export const normDest = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
-type Entry = { label: string; city: string; country: string; main: string[]; words: string[]; countryKey: string };
+type Entry = { label: string; city: string; country: string; main: string[]; words: string[]; countryKey: string; alias: string[] };
 
 const ENTRIES: Entry[] = ROWS.map(([city, country, aliases]) => {
   const own = city || country;
@@ -97,6 +101,7 @@ const ENTRIES: Entry[] = ROWS.map(([city, country, aliases]) => {
     main: [own, ...alias].map(normDest),
     words: [own, ...alias].flatMap((n) => n.split(/\s+/)).map(normDest).filter((w) => w.length > 1),
     countryKey: normDest(country),
+    alias,
   };
 });
 
@@ -123,4 +128,31 @@ export function completeDest(typed: string): string {
   const q = normDest(t);
   const hits = ENTRIES.filter((e) => e.main.includes(q));
   return hits.length === 1 ? hits[0].label : typed;
+}
+
+/** Region of each country (English, as on the confirmation). */
+const REGION = new Map<string, string>(BLOCKS.flatMap(([region, rows]) => rows.map(([, country]) => [normDest(country), region] as [string, string])));
+const titleEn = (s: string) => (!s.includes(" ") && s.length <= 3 ? s.toUpperCase() : s.split(" ").map((w) => w[0].toUpperCase() + w.slice(1)).join(" "));   // usa -> USA, new york -> New York
+const englishOf = (e: Entry | undefined) => {
+  const a = e?.alias.find((x) => /^[a-z]/.test(x));
+  return a ? titleEn(a) : undefined;
+};
+
+/** The trip's destination for the English confirmation: "Rome, Italy" + its region ("Europe"), or null when the text is not
+ *  one of the places above (typed freely) - then the confirmation shows it as typed, without a region. */
+export function destEnglish(destination: string): { place: string; region: string } | null {
+  const parts = destination.split(",").map((x) => x.trim()).filter(Boolean);
+  if (parts.length === 0) return null;
+  const countryPart = normDest(parts[parts.length - 1]);
+  const country = ENTRIES.find((e) => !e.city && e.main.includes(countryPart));
+  const place = parts.length > 1 ? ENTRIES.find((e) => e.city && e.countryKey === country?.countryKey && e.main.includes(normDest(parts[0]))) : undefined;
+  const only = parts.length === 1 ? ENTRIES.filter((e) => e.main.includes(countryPart)) : [];
+  const hit = place ?? (only.length === 1 ? only[0] : undefined);
+  const c = country ?? (hit ? ENTRIES.find((e) => !e.city && e.countryKey === hit.countryKey) : undefined);
+  const region = c ? REGION.get(c.countryKey) : undefined;
+  if (!c || !region) return null;
+  const cityEn = hit?.city ? englishOf(hit) : undefined;
+  const countryEn = englishOf(c);
+  if (!countryEn) return null;
+  return { place: cityEn ? `${cityEn}, ${countryEn}` : countryEn, region };
 }

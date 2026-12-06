@@ -100,6 +100,13 @@ export const BIZ_COVER = [
   "ביטול וקיצור נסיעה",
   "החמרה של מצב רפואי קודם",
 ];
+/** The same 4 lines in English, for the English insurance confirmation. */
+export const BIZ_COVER_EN = [
+  "Medical expenses, search and rescue, third-party liability",
+  "Baggage: loss and theft",
+  "Trip cancellation and curtailment",
+  "Aggravation of a pre-existing medical condition",
+];
 
 export const PURPOSE: Record<string, string> = { work: "נסיעת עבודה", bleisure: "עבודה + חופשה", private: "נסיעה פרטית" };
 export const CATEGORY: Record<string, { label: string; icon: IconName }> = {

@@ -71,7 +71,7 @@ export default function Home() {
             </div>
           </div>
           <div className="w">
-            <Link className="a" to={trip ? `/biz/certificate/${trip.id}` : "/biz/certificate"}><Icon n="download" s={18} c="#000144" />אישור ביטוח באנגלית</Link>
+            <Link className="a" to={trip && trip.status === "insured" ? `/biz/certificate/${trip.id}` : "/biz/certificate"}><Icon n="download" s={18} c="#000144" />אישור ביטוח באנגלית</Link>
             <Link className="b" to="/biz/trips">הנסיעות שלי</Link>
           </div>
         </div>

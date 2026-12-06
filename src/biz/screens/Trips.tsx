@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { biz, type Company, type Expense, type Quote, type Trip } from "../api";
 import { useBiz } from "../BizApp";
 import { DestInput } from "../DestInput";
+import { destEnglish } from "../destinations";
 import {
-  BIZ_COVER, Icon, PRIVATE_TRIPS, PURPOSE, Pill, Sheet, Spinner, TabBar, TopBar, addDays, ddmm, ddmmyyyy, money, todayIso, tripPill, waLink,
+  BIZ_COVER, BIZ_COVER_EN, Icon, PRIVATE_TRIPS, PURPOSE, Pill, Sheet, Spinner, TabBar, TopBar, addDays, ddmm, ddmmyyyy, money, todayIso, tripPill, waLink,
 } from "../ui";
 
 const COVER = BIZ_COVER;
@@ -127,7 +128,7 @@ export function TripPage() {
             </div>
           </div>
           {t.status === "pending" && t.coverage !== "private" && (
-            <div className="tsb-note orange"><Icon n="clock" /><div>הנסיעה התקבלה. {me.company.harel || t.coverage === "perTrip" ? "מספר הפוליסה ואישור הביטוח באנגלית יופיעו כאן ויישלחו אליך ב-SMS, בדרך כלל עד יום עסקים." : "אישור הביטוח יופיע כאן."}</div></div>
+            <div className="tsb-note orange"><Icon n="clock" /><div>הנסיעה התקבלה. {me.company.harel ? "מספר הפוליסה ואישור הביטוח באנגלית יופיעו כאן ויישלחו אליך ב-SMS, בדרך כלל עד יום עסקים." : "אישור הביטוח יופיע כאן."}</div></div>
           )}
           {t.coverage === "private" && (
             <div className="tsb-note"><Icon n="user" /><div>נסיעה פרטית.{PRIVATE_TRIPS ? " בני משפחה מבטחים במחיר עובדים דרך מסך \"פרטי\"." : ""}</div></div>
@@ -164,9 +165,12 @@ export function TripPage() {
         )}
 
         <div className="tsb-row" style={{ gap: 8 }}>
-          <Link className="tsb-btn" style={{ flex: 1, height: 48, fontSize: 14 }} to={`/biz/certificate/${t.id}`}><Icon n="download" s={18} c="#fff" />אישור ביטוח באנגלית</Link>
+          {/* the English confirmation only once the policy exists (Rani 2026-12-06) */}
+          {t.status === "insured" && t.coverage !== "private" && (
+            <Link className="tsb-btn" style={{ flex: 1, height: 48, fontSize: 14 }} to={`/biz/certificate/${t.id}`}><Icon n="download" s={18} c="#fff" />אישור ביטוח באנגלית</Link>
+          )}
           {t.status !== "cancelled" && t.phase !== "past" && (
-            <button className="tsb-btn ghost" style={{ width: "auto", height: 48, fontSize: 14 }} onClick={() => { setNewTo(addDays(t.toDate, 1)); setExtend(true); }}>הארכת נסיעה</button>
+            <button className="tsb-btn ghost" style={{ width: t.status === "insured" ? "auto" : undefined, flex: t.status === "insured" ? undefined : 1, height: 48, fontSize: 14 }} onClick={() => { setNewTo(addDays(t.toDate, 1)); setExtend(true); }}>הארכת נסיעה</button>
           )}
         </div>
         {t.phase === "upcoming" && t.status !== "cancelled" && (
@@ -308,17 +312,61 @@ export function NewTrip() {
 }
 
 // ---------------------------------------------------------------- English confirmation
+// Only for a policy that exists (Rani 2026-12-06): an insured trip, or the company's own annual policy (old model, not Harel).
+// No "Worldwide" and no invented cover: the trip's destination + Harel region, and the same 4 cover lines as the app.
 export function Certificate() {
   const { id } = useParams();
   const { me, reload, toast } = useBiz();
   const [trip, setTrip] = useState<Trip | null>(null);
+  const [insured, setInsured] = useState<Trip[] | null>(null);   // without an id: the employee's insured trips to choose from
+  const [loaded, setLoaded] = useState(!id);
   const [name, setName] = useState(me.user.englishName ?? "");
   const [saving, setSaving] = useState(false);
-  useEffect(() => {
-    if (id) biz.get<{ trip: Trip }>(`/trips/${id}`).then((r) => setTrip(r.trip)).catch(() => undefined);
-  }, [id]);
-
   const c = me.company;
+  const annual = c.model === "annual" && !c.harel && c.policyActive && !!c.policyNo;
+  useEffect(() => {
+    if (id) biz.get<{ trip: Trip }>(`/trips/${id}`).then((r) => setTrip(r.trip)).catch(() => undefined).finally(() => setLoaded(true));
+    else if (!annual)
+      biz.get<Trip[]>("/trips")
+        .then((l) => setInsured(l.filter((t) => t.status === "insured" && t.coverage !== "private" && (t.phase === "now" || t.phase === "upcoming"))))
+        .catch(() => setInsured([]));
+  }, [id, annual]);
+  const ok = trip ? trip.status === "insured" && trip.coverage !== "private" && (!!trip.policyNo || annual) : annual;
+  const place = trip ? destEnglish(trip.destination) : null;
+
+  if (!loaded || (!id && !annual && insured === null))
+    return (<><TopBar title="אישור ביטוח באנגלית" back={-1} /><div className="tsb-scroll"><Spinner /></div></>);
+
+  if (!id && !annual && insured && insured.length === 1) return <Navigate to={`/biz/certificate/${insured[0].id}`} replace />;
+
+  if (!ok)
+    return (
+      <>
+        <TopBar title="אישור ביטוח באנגלית" back={-1} />
+        <div className="tsb-scroll">
+          {!id && insured && insured.length > 1 ? (
+            <div className="tsb-card lg">
+              <h2 className="tsb-h">לאיזו נסיעה?</h2>
+              {insured.map((t) => (
+                <Link key={t.id} to={`/biz/certificate/${t.id}`} className="tsb-list-item">
+                  <div className="tsb-ico"><Icon n="doc" /></div>
+                  <div className="tsb-grow"><div className="t">{t.destination}</div><div className="tsb-sub">{ddmm(t.fromDate)} – {ddmmyyyy(t.toDate)}</div></div>
+                  <Icon n="next" s={18} c="#46557A" />
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="tsb-note orange">
+              <Icon n="clock" />
+              <div>
+                {trip?.status === "cancelled" ? "הנסיעה בוטלה, אין לה אישור ביטוח." : trip ? "האישור יהיה כאן ברגע שהפוליסה של הנסיעה תונפק." + (c.harel ? " נשלח לך גם SMS." : "") : "עוד אין לך נסיעה מבוטחת. האישור יופיע אחרי שהפוליסה של הנסיעה תונפק."}
+              </div>
+            </div>
+          )}
+          <Link className="tsb-btn ghost" to={trip ? `/biz/trip/${trip.id}` : "/biz/trips"}>{trip ? "חזרה לנסיעה" : "לנסיעות שלי"}</Link>
+        </div>
+      </>
+    );
   const en = (s?: string) => (s ? new Date(s).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "-");
   const saveName = async () => {
     setSaving(true);
@@ -359,17 +407,16 @@ export function Certificate() {
               <tr><td>Insured</td><td><b>{me.user.englishName}</b></td></tr>
               <tr><td>Employer</td><td><bdi>{c.nameEn || c.name}</bdi></td></tr>
               <tr><td>Insurer</td><td>Harel Insurance Company Ltd.</td></tr>
-              <tr><td>Policy</td><td>{(trip?.policyNo || c.policyNo) ?? "-"}{c.model === "annual" ? " (annual group travel policy)" : ""}</td></tr>
-              {c.model === "annual" && <tr><td>Policy period</td><td>{en(c.policyFrom)} – {en(c.policyTo)}</td></tr>}
+              <tr><td>Policy</td><td>{trip?.policyNo || c.policyNo}{annual && !trip?.policyNo ? " (annual group travel policy)" : ""}</td></tr>
+              {annual && !trip?.policyNo && <tr><td>Policy period</td><td>{en(c.policyFrom)} – {en(c.policyTo)}</td></tr>}
               {trip && <tr><td>Travel dates</td><td>{en(trip.fromDate)} – {en(trip.toDate)}</td></tr>}
-              <tr><td>Territory</td><td>Worldwide</td></tr>
-              <tr><td>Main cover</td><td>Medical expenses abroad, emergency evacuation, search &amp; rescue, third-party liability, baggage</td></tr>
+              {trip && <tr><td>Destination</td><td>{place ? `${place.place} (${place.region})` : <bdi>{trip.destination}</bdi>}</td></tr>}
+              <tr><td>Main cover</td><td>{BIZ_COVER_EN.map((x) => <div key={x}>{x}</div>)}</td></tr>
               <tr><td>24/7 assistance</td><td dir="ltr">+972-{c.support.phone.replace(/^0/, "").replace(/-/g, "-")}</td></tr>
             </tbody>
           </table>
           <div style={{ fontSize: 12, color: "#46557A" }}>This confirmation is issued by the insurance agency for the insured's convenience. Cover is subject to the policy terms and conditions.</div>
         </div>
-        {trip?.status === "pending" && <div className="tsb-note orange"><Icon n="clock" /><div>הנסיעה עוד לא הונפקה. האישור יהיה סופי אחרי ההנפקה.</div></div>}
         <button className="tsb-btn" onClick={() => window.print()}><Icon n="download" s={18} c="#fff" />שמירה כ-PDF / הדפסה</button>
         <Link className="tsb-btn ghost sm" to="/biz/me">השם באנגלית: {me.user.englishName} · שינוי</Link>
       </div>
