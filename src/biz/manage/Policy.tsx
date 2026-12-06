@@ -2,13 +2,13 @@ import { Fragment, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { biz, type Company } from "../api";
 import { useManage } from "./BizManage";
-import { CLAIM_STATUS, Icon, Pill, Spinner, claimLabel, ddmm, ddmmyyyy, money, prettyMobile, waLink } from "../ui";
+import { BIZ_COVER, CLAIM_STATUS, Icon, Pill, Spinner, claimLabel, ddmm, ddmmyyyy, money, prettyMobile, waLink } from "../ui";
 
 const HE_MONTH = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"];
 const monthLabel = (m: string) => `${HE_MONTH[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
 
-// What the Harel business policy covers - the same list the employees see in the app.
-const COVER = ["רפואי בחו״ל עד 1,000,000$", "מטען ומחשב נייד", "ביטול וקיצור נסיעה", "עיכוב ואיבוד טיסה", "אחריות כלפי צד ג׳", "ספורט חורף (לפי הפוליסה)"];
+// The same list the employees see in the app (BIZ_COVER - the real cover is per agreement).
+const COVER = BIZ_COVER;
 
 // ---------------------------------------------------------------- claims
 type ClaimRow = { id: number; employee: string; type: string; status: string; trip?: string; amount?: number; currency?: string; createdAt: string; updatedAt: string };

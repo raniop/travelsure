@@ -4,17 +4,10 @@ import { biz, type Company, type Expense, type Quote, type Trip } from "../api";
 import { useBiz } from "../BizApp";
 import { DestInput } from "../DestInput";
 import {
-  Icon, PRIVATE_TRIPS, PURPOSE, Pill, Sheet, Spinner, TabBar, TopBar, addDays, ddmm, ddmmyyyy, money, todayIso, tripPill, waLink,
+  BIZ_COVER, Icon, PRIVATE_TRIPS, PURPOSE, Pill, Sheet, Spinner, TabBar, TopBar, addDays, ddmm, ddmmyyyy, money, todayIso, tripPill, waLink,
 } from "../ui";
 
-const COVER = [
-  "הוצאות רפואיות, חיפוש וחילוץ, צד ג׳",
-  "כבודה: אובדן וגניבה",
-  "ביטול וקיצור נסיעה",
-  "החמרה של מצב רפואי קודם",
-  "מחשב נייד, טאבלט וטלפון",
-  "ספורט אתגרי חובבני וספורט חורף",
-];
+const COVER = BIZ_COVER;
 
 // ---------------------------------------------------------------- list
 export function TripsList() {
@@ -134,7 +127,7 @@ export function TripPage() {
             </div>
           </div>
           {t.status === "pending" && t.coverage !== "private" && (
-            <div className="tsb-note orange"><Icon n="clock" /><div>הנסיעה התקבלה אצלנו. {t.coverage === "perTrip" ? "הפוליסה תצא תוך יום עסקים ותופיע כאן." : "נציג יחזור אליך לגבי הכיסוי."}</div></div>
+            <div className="tsb-note orange"><Icon n="clock" /><div>הנסיעה התקבלה. {me.company.harel || t.coverage === "perTrip" ? "מספר הפוליסה ואישור הביטוח באנגלית יופיעו כאן ויישלחו אליך ב-SMS, בדרך כלל עד יום עסקים." : "אישור הביטוח יופיע כאן."}</div></div>
           )}
           {t.coverage === "private" && (
             <div className="tsb-note"><Icon n="user" /><div>נסיעה פרטית.{PRIVATE_TRIPS ? " בני משפחה מבטחים במחיר עובדים דרך מסך \"פרטי\"." : ""}</div></div>

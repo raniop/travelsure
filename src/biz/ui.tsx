@@ -92,6 +92,14 @@ export const prettyMobile = (m?: string) => (m && m.length === 10 ? `${m.slice(0
 // ---------- labels ----------
 /** Private trips and family offers (Rani 2026-12-06: "לא לאפשר בשלב הזה נסיעות פרטיות, כרגע רק עסקיות"). true = back on. */
 export const PRIVATE_TRIPS = false;
+/** "מה מכוסה" in the employee trip screen and the manager's policy page. The real cover depends on each company's agreement
+ *  (Rani 2026-12-06: "זה לא נכון זה תלוי הסכם") - for now only these 4, no sums, no extras. */
+export const BIZ_COVER = [
+  "הוצאות רפואיות, חיפוש וחילוץ, צד ג׳",
+  "כבודה: אובדן וגניבה",
+  "ביטול וקיצור נסיעה",
+  "החמרה של מצב רפואי קודם",
+];
 
 export const PURPOSE: Record<string, string> = { work: "נסיעת עבודה", bleisure: "עבודה + חופשה", private: "נסיעה פרטית" };
 export const CATEGORY: Record<string, { label: string; icon: IconName }> = {
