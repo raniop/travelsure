@@ -94,6 +94,8 @@ export type AgencyCompany = {
   id: number; name: string; code: string; slug: string; link: string; model: "annual" | "perTrip"; insurer: string;
   policyNo?: string; policyTo?: string; policyActive: boolean; awaitingPolicy: boolean; tripPriceUsd?: number;
   employees: number; joined: number; tripsMonth: number; abroadNow: number; isDemo: boolean;
+  /** Each trip is its own Harel policy (no annual policy) - sent by the API from 2026-12-06 on. */
+  harel?: boolean;
   managerName?: string; managerMobile?: string;
 };
 export type AgencyOverview = {

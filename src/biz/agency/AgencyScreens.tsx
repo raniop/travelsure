@@ -14,11 +14,13 @@ const shiftMonth = (ym: string, n: number) => {
 
 export function companyState(c: AgencyCompany): { label: string; tone: Tone } {
   if (c.awaitingPolicy) return { label: "הפוליסה בהקמה", tone: "orange" };
+  if (c.harel) return { label: "פוליסה אישית לכל נסיעה", tone: "blue" };
   if (c.model === "annual") return c.policyActive ? { label: "פוליסה שנתית פעילה", tone: "green" } : { label: "פוליסה לא בתוקף", tone: "red" };
   return { label: "ביטוח לכל נסיעה", tone: "blue" };
 }
 const companyNote = (c: AgencyCompany) =>
   c.awaitingPolicy ? `הפוליסה בהקמה אצלנו · ${c.employees} עובדים`
+    : c.harel ? `פוליסה אישית בהראל לכל נסיעה · ${c.employees} עובדים`
     : c.model === "annual" ? (c.policyActive ? `פוליסה שנתית פעילה · ${c.employees} עובדים` : `הפוליסה לא בתוקף · ${c.employees} עובדים`)
       : `חיוב חודשי לחברה · ${c.employees} עובדים`;
 

@@ -2,7 +2,7 @@ import { Fragment, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { biz, type Company } from "../api";
 import { useManage } from "./BizManage";
-import { BIZ_COVER, CLAIM_STATUS, Icon, Pill, Spinner, claimLabel, ddmm, ddmmyyyy, money, prettyMobile, waLink } from "../ui";
+import { BIZ_COVER, CLAIM_STATUS, Icon, PRIVATE_TRIPS, Pill, Spinner, claimLabel, ddmm, ddmmyyyy, money, prettyMobile, waLink } from "../ui";
 
 const HE_MONTH = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"];
 const monthLabel = (m: string) => `${HE_MONTH[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
@@ -78,7 +78,9 @@ export function Billing() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!d) return <Spinner />;
   const c = d.company;
-  const annual = c.model === "annual";
+  const harel = !!c.harel;   // each trip its own Harel policy: no annual policy, no period, price per the agreement
+  const annual = c.model === "annual" && !harel;
+  const noBill = annual || harel;   // no monthly bill from us: annual premium, or Harel per agreement
   const yearTrips = d.statements.reduce((s, x) => s + x.trips, 0);
   const yearDays = d.statements.reduce((s, x) => s + x.days, 0);
 
@@ -87,7 +89,7 @@ export function Billing() {
       <div className="tsbm-head">
         <div style={{ flex: 1 }}>
           <h1>פוליסה וחשבונות</h1>
-          <div className="sub">{c.insurer} · {annual ? "פוליסה שנתית לכל העובדים" : "ביטוח לכל נסיעה, חשבון חודשי אחד"}</div>
+          <div className="sub">{c.insurer} · {harel ? "פוליסה אישית לכל נסיעה של עובד" : annual ? "פוליסה שנתית לכל העובדים" : "ביטוח לכל נסיעה, חשבון חודשי אחד"}</div>
         </div>
         <a className="tsb-btn ghost sm" style={{ width: "auto" }} href={waLink(c.support.whatsapp, `שלום, כאן ${me.user.name} מ${c.name}. שאלה על הפוליסה / החשבון:`)} target="_blank" rel="noreferrer">
           <Icon n="whatsapp" s={18} />שאלה למנהל התיק
@@ -98,16 +100,16 @@ export function Billing() {
         <section className="tsbm-panel">
           <div className="tsb-row" style={{ justifyContent: "space-between" }}>
             <h2>הפוליסה</h2>
-            <Pill tone={c.policyActive ? "green" : "orange"}>{c.policyActive ? "פעילה" : "לא פעילה"}</Pill>
+            {harel ? <Pill tone="blue">לכל נסיעה</Pill> : <Pill tone={c.policyActive ? "green" : "orange"}>{c.policyActive ? "פעילה" : "לא פעילה"}</Pill>}
           </div>
           <dl className="tsbm-dl">
             <dt>מבטח</dt><dd>{c.insurer}</dd>
-            <dt>מספר פוליסה</dt><dd dir="ltr">{c.policyNo ?? "יונפק עם ההצטרפות"}</dd>
+            {harel ? <><dt>מספר פוליסה</dt><dd>לכל נסיעה מספר משלה, ברשימת הנסיעות</dd></> : <><dt>מספר פוליסה</dt><dd dir="ltr">{c.policyNo ?? "יונפק עם ההצטרפות"}</dd></>}
             {annual && <><dt>תקופה</dt><dd>{ddmmyyyy(c.policyFrom)} – {ddmmyyyy(c.policyTo)}</dd></>}
-            <dt>מבוטחים</dt><dd>{d.insured} עובדים</dd>
-            <dt>נסיעה אחת</dt><dd>עד 60 יום ברציפות</dd>
+            <dt>{harel ? "עובדים" : "מבוטחים"}</dt><dd>{d.insured} עובדים</dd>
+            {!harel && <><dt>נסיעה אחת</dt><dd>עד 60 יום ברציפות</dd></>}
             {annual && <><dt>חופשות פרטיות</dt><dd>מכוסות גם הן, לעובד עצמו</dd></>}
-            {c.employeeDiscountPct ? <><dt>הנחת עובדים</dt><dd>{c.employeeDiscountPct}% על ביטוח פרטי ובני משפחה</dd></> : null}
+            {PRIVATE_TRIPS && c.employeeDiscountPct ? <><dt>הנחת עובדים</dt><dd>{c.employeeDiscountPct}% על ביטוח פרטי ובני משפחה</dd></> : null}
           </dl>
           <div className="tsb-row" style={{ flexWrap: "wrap", gap: 6 }}>
             {COVER.map((x) => <span key={x} className="tsb-pill blue">{x}</span>)}
@@ -117,7 +119,7 @@ export function Billing() {
 
         <section className="tsbm-panel">
           <h2>{annual ? "עלות שנתית" : "עלות לפי נסיעה"}</h2>
-          {annual ? (
+          {harel ? <div className="tsb-sub">המחיר לפי ההסכם עם {c.name}. לפרטים - מנהל התיק.</div> : annual ? (
             <>
               {c.annualPremiumUsd ? (
                 <>
@@ -141,11 +143,11 @@ export function Billing() {
       </div>
 
       <section className="tsbm-panel">
-        <h2>{annual ? "נסיעות לפי חודש" : "חשבונות חודשיים"}</h2>
+        <h2>{noBill ? "נסיעות לפי חודש" : "חשבונות חודשיים"}</h2>
         {d.statements.length === 0 ? <div className="tsb-empty">עוד אין נסיעות ב-12 החודשים האחרונים</div> : (
           <div className="tsbm-tablewrap">
             <table className="tsbm-table">
-              <thead><tr><th>חודש</th><th>נסיעות</th><th>הונפקו</th><th>ימים</th>{!annual && <th>לתשלום</th>}<th>מצב</th></tr></thead>
+              <thead><tr><th>חודש</th><th>נסיעות</th><th>הונפקו</th><th>ימים</th>{!noBill && <th>לתשלום</th>}<th>מצב</th></tr></thead>
               <tbody>
                 {d.statements.map((s) => (
                   <Fragment key={s.month}>
@@ -158,15 +160,15 @@ export function Billing() {
                       <td className="num">{s.trips}</td>
                       <td className="num">{s.issued}</td>
                       <td className="num">{s.days}</td>
-                      {!annual && <td className="num" style={{ fontWeight: 700, color: "var(--navy)" }}>{money(s.amountUsd, "USD")}</td>}
-                      <td>{s.closed ? <Pill tone="gray">{annual ? "נסגר" : "חשבון נשלח"}</Pill> : <Pill tone="blue">החודש</Pill>}</td>
+                      {!noBill && <td className="num" style={{ fontWeight: 700, color: "var(--navy)" }}>{money(s.amountUsd, "USD")}</td>}
+                      <td>{s.closed ? <Pill tone="gray">{noBill ? "נסגר" : "חשבון נשלח"}</Pill> : <Pill tone="blue">החודש</Pill>}</td>
                     </tr>
                     {open === s.month && s.lines.map((l) => (
                       <tr key={s.month + l.id} style={{ background: "var(--ground)" }}>
                         <td style={{ paddingRight: 24 }}>{l.employee}</td>
                         <td colSpan={2}>{l.destination.split(",")[0]} · {ddmm(l.fromDate)}–{ddmm(l.toDate)}</td>
                         <td dir="ltr" style={{ textAlign: "right" }}>{l.policyNo}</td>
-                        {!annual && <td className="num">{l.priceUsd ? money(l.priceUsd, "USD") : "—"}</td>}
+                        {!noBill && <td className="num">{l.priceUsd ? money(l.priceUsd, "USD") : "—"}</td>}
                         <td>{l.status === "insured" ? <Pill tone="green">מבוטח</Pill> : <Pill tone="orange">ממתין להנפקה</Pill>}</td>
                       </tr>
                     ))}
@@ -205,7 +207,7 @@ export function Settings() {
             <dt>איש קשר</dt><dd>{c.contactName ?? "—"}</dd>
             <dt>נייד</dt><dd dir="ltr">{prettyMobile(c.contactMobile) || "—"}</dd>
             <dt>מייל</dt><dd dir="ltr">{c.contactEmail ?? "—"}</dd>
-            <dt>מודל</dt><dd>{c.model === "annual" ? "פוליסה שנתית" : "ביטוח לכל נסיעה"}</dd>
+            <dt>מודל</dt><dd>{c.harel ? "פוליסה אישית בהראל לכל נסיעה" : c.model === "annual" ? "פוליסה שנתית" : "ביטוח לכל נסיעה"}</dd>
           </dl>
           <div className="tsb-sub">לשינוי פרטים או הוספת מנהל - כתבו למנהל התיק ונעדכן.</div>
         </section>

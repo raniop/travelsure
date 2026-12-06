@@ -37,6 +37,12 @@ export default function Home() {
   const c = me.company;
   const trip = d?.current ?? d?.next;
   const tripDays = trip ? daysUntil(trip.fromDate) : 0;
+  // Harel company (Rani 2026-12-06 "מה זה ביטוח פעיל?"): no annual policy - every trip is its own policy, so "insured" only on an insured trip
+  const harel = !!c.harel;
+  const annual = c.model === "annual" && !harel;
+  const insuredTrip = trip && trip.status === "insured" && trip.coverage !== "private" ? trip : undefined;
+  const insuredNow = harel ? d?.current?.status === "insured" : !!d?.insuredNow;
+  const off = harel ? !insuredNow : !!d && !d.insuredNow;
 
   return (
     <>
@@ -54,24 +60,30 @@ export default function Home() {
 
         <div className="tsb-policy">
           <div className="tsb-row" style={{ justifyContent: "space-between" }}>
-            <div className={"live" + (d && !d.insuredNow ? " off" : "")}>
+            <div className={"live" + (off ? " off" : "")}>
               <div className="dot" />
-              {d && !d.insuredNow ? (c.model === "perTrip" ? "מבוטחים בכל נסיעה" : "הפוליסה לא פעילה") : "ביטוח פעיל"}
+              {harel
+                ? (insuredNow ? "בנסיעה מבוטחת עכשיו" : insuredTrip ? "הנסיעה הקרובה מבוטחת" : "פוליסה לכל נסיעה")
+                : d && !d.insuredNow ? (c.model === "perTrip" ? "מבוטחים בכל נסיעה" : "הפוליסה לא פעילה") : "ביטוח פעיל"}
             </div>
             <div style={{ fontSize: 13, color: "#C9CEE6" }}>מבטחת: {c.insurer}</div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             <div className="rk" style={{ fontWeight: 600, fontSize: 19 }}>
-              {c.model === "annual" ? `פוליסה שנתית לעובדי ${c.name}` : `ביטוח לכל נסיעה, על חשבון ${c.name}`}
+              {harel ? `פוליסה אישית ב${c.insurer} לכל נסיעה` : annual ? `פוליסה שנתית לעובדי ${c.name}` : `ביטוח לכל נסיעה, על חשבון ${c.name}`}
             </div>
             <div style={{ fontSize: 14, color: "#D9DDF0" }}>
-              {c.model === "annual"
-                ? `כל העולם · נסיעות עבודה וגם חופשה${c.policyTo ? " · עד " + ddmmyyyy(c.policyTo) : ""}`
+              {harel
+                ? `כל נסיעת עבודה נרשמת כאן ומקבלת פוליסה משלה, על חשבון ${c.name}`
+                : annual
+                ? `נסיעות עבודה וגם חופשה${c.policyTo ? " · עד " + ddmmyyyy(c.policyTo) : ""}`
                 : "כל נסיעה נרשמת באפליקציה והביטוח יוצא על חשבון החברה"}
             </div>
           </div>
           <div className="w">
-            <Link className="a" to={trip && trip.status === "insured" ? `/biz/certificate/${trip.id}` : "/biz/certificate"}><Icon n="download" s={18} c="#000144" />אישור ביטוח באנגלית</Link>
+            {harel && !insuredTrip
+              ? <Link className="a" to="/biz/new-trip"><Icon n="plus" s={18} c="#000144" />רישום נסיעה</Link>
+              : <Link className="a" to={insuredTrip ? `/biz/certificate/${insuredTrip.id}` : "/biz/certificate"}><Icon n="download" s={18} c="#000144" />אישור ביטוח באנגלית</Link>}
             <Link className="b" to="/biz/trips">הנסיעות שלי</Link>
           </div>
         </div>

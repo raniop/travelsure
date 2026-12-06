@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { biz } from "../api";
 import BizLogin from "../Login";
 
-type Found = { name: string; model: string; policyActive: boolean; code?: string };
+type Found = { name: string; model: string; policyActive: boolean; code?: string; harel?: boolean };
 
 /** Employee sign-in. travelsure.co.il/biz/{company} knows the company (chip, nothing to type); /biz asks for the company code first. */
 export default function Join({ onIn, slug }: { onIn: (token: string) => void; slug?: string }) {
@@ -35,7 +35,7 @@ export default function Join({ onIn, slug }: { onIn: (token: string) => void; sl
     return () => { alive = false; clearTimeout(h); };
   }, [code]);
 
-  const plan = found ? (found.model === "annual" ? "פוליסה שנתית" : "ביטוח לכל נסיעה") + (found.policyActive ? " פעילה" : "") : "";
+  const plan = !found ? "" : found.harel ? "פוליסה אישית בהראל לכל נסיעה" : (found.model === "annual" ? "פוליסה שנתית" : "ביטוח לכל נסיעה") + (found.policyActive ? " פעילה" : "");
 
   const top = found && !editing ? (
     <div className="tsbl-company">

@@ -29,7 +29,7 @@ export default function Overview() {
   const nowMonth = new Date().getMonth();
 
   const kpis = [
-    { l: "עובדים מבוטחים", v: String(d.kpi.insured), n: d.kpi.insured - d.kpi.joined > 0 ? `${d.kpi.insured - d.kpi.joined} עוד לא הצטרפו לאפליקציה` : "כולם באפליקציה", to: "/biz/manage/employees", warn: false },
+    { l: me.company.harel ? "עובדים בחשבון" : "עובדים מבוטחים", v: String(d.kpi.insured), n: d.kpi.insured - d.kpi.joined > 0 ? `${d.kpi.insured - d.kpi.joined} עוד לא הצטרפו לאפליקציה` : "כולם באפליקציה", to: "/biz/manage/employees", warn: false },
     { l: "בחו״ל עכשיו", v: String(d.kpi.abroadNow), n: d.kpi.abroadNow ? `ב-${d.abroadCountries} מדינות` : "כולם בארץ", to: "/biz/manage/trips?f=now", warn: false },
     { l: `נסיעות ב${MONTH_FULL[nowMonth]}`, v: String(d.kpi.tripsThisMonth), n: `${d.yearTrips} מתחילת השנה`, to: "/biz/manage/trips", warn: false },
     { l: "הוצאות לאישור", v: ils(d.kpi.expensesWaitingIls), n: `${d.kpi.expensesWaiting} קבלות מחכות`, to: "/biz/manage/expenses", warn: d.kpi.expensesWaiting > 0 },
@@ -41,7 +41,7 @@ export default function Overview() {
       <div className="tsbm-head">
         <div style={{ flex: 1 }}>
           <h1>שלום {me.user.firstName}</h1>
-          <div className="sub">{c.name} · {c.model === "annual" ? `פוליסה שנתית ${c.policyActive ? "פעילה" : "לא פעילה"}${c.policyTo ? " עד " + ddmmyyyy(c.policyTo) : ""}` : "ביטוח לכל נסיעה, חשבון חודשי"}</div>
+          <div className="sub">{c.name} · {c.harel ? `פוליסה אישית ב${c.insurer} לכל נסיעה` : c.model === "annual" ? `פוליסה שנתית ${c.policyActive ? "פעילה" : "לא פעילה"}${c.policyTo ? " עד " + ddmmyyyy(c.policyTo) : ""}` : "ביטוח לכל נסיעה, חשבון חודשי"}</div>
         </div>
         <Link className="tsb-btn sm" style={{ width: "auto" }} to="/biz/manage/employees"><Icon n="plus" s={18} c="#fff" />הזמנת עובדים</Link>
         <Link className="tsb-btn ghost sm" style={{ width: "auto" }} to="/biz/manage/expenses"><Icon n="download" s={18} />ייצוא לאקסל</Link>
