@@ -1,148 +1,81 @@
 import { useEffect, useRef, useState } from "react";
 import { biz } from "../api";
-import { BrandMark, Icon } from "../ui";
+import BizLogin from "../Login";
 
 type Found = { name: string; model: string; policyActive: boolean; code?: string };
 
+/** Employee sign-in. travelsure.co.il/biz/{company} knows the company (chip, nothing to type); /biz asks for the company code first. */
 export default function Join({ onIn, slug }: { onIn: (token: string) => void; slug?: string }) {
   const [code, setCode] = useState(slug ? slug.toUpperCase() : "");
   const [found, setFound] = useState<Found | null>(null);
   const [notFound, setNotFound] = useState(false);
-  const [mobile, setMobile] = useState("");
-  const [step, setStep] = useState<1 | 2>(1);
-  const [otp, setOtp] = useState("");
-  const [demo, setDemo] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const otpRef = useRef<HTMLInputElement>(null);
+  const [looking, setLooking] = useState(!!slug);
+  const [editing, setEditing] = useState(!slug);
+  const canon = useRef(""); // the code as the API wrote it back - no second lookup for it
 
   // company lookup while typing (the link fills it by itself)
   useEffect(() => {
     const c = code.trim();
+    if (c && c === canon.current) { setLooking(false); return; }
     setFound(null);
     setNotFound(false);
-    if (c.length < 3) return;
+    if (c.length < 3) { setLooking(false); return; }
+    setLooking(true);
+    let alive = true; // an answer for an older code is dropped
     const h = setTimeout(() => {
       biz.get<Found>("/company/" + encodeURIComponent(c))
         .then((f) => {
+          if (!alive) return;
           setFound(f);
-          if (f.code && f.code !== c.toUpperCase()) setCode(f.code);
+          if (f.code && f.code !== c.toUpperCase()) { canon.current = f.code; setCode(f.code); }
         })
-        .catch(() => setNotFound(true));
+        .catch(() => { if (alive) { setNotFound(true); setEditing(true); } })
+        .finally(() => { if (alive) setLooking(false); });
     }, 350);
-    return () => clearTimeout(h);
+    return () => { alive = false; clearTimeout(h); };
   }, [code]);
 
-  useEffect(() => {
-    if (step === 2) otpRef.current?.focus();
-  }, [step]);
+  const plan = found ? (found.model === "annual" ? "פוליסה שנתית" : "ביטוח לכל נסיעה") + (found.policyActive ? " פעילה" : "") : "";
 
-  const send = async () => {
-    setErr(null);
-    setBusy(true);
-    try {
-      const r = await biz.post<{ sent: boolean; devCode?: string }>("/auth/send", { mobile, companyCode: code.trim() });
-      setDemo(r.devCode ?? null);
-      setStep(2);
-    } catch (e) {
-      setErr((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const verify = async (value = otp) => {
-    if (value.length !== 6) return;
-    setErr(null);
-    setBusy(true);
-    try {
-      const r = await biz.post<{ token: string }>("/auth/verify", { mobile, code: value });
-      onIn(r.token);
-    } catch (e) {
-      setErr((e as Error).message);
-      setBusy(false);
-    }
-  };
-
-  const stepCls = (n: number) => (n <= (step === 1 ? 1 : 2) ? "on" : "");
+  const top = found && !editing ? (
+    <div className="tsbl-company">
+      <div className="av" aria-hidden="true">{found.name.trim().charAt(0)}</div>
+      <div className="txt"><b>{found.name}</b><small>{plan}</small></div>
+      <div className="code">{found.code ?? code}</div>
+    </div>
+  ) : slug && looking && !editing ? (
+    <div className="tsbl-company wait" role="status">מחפשים את החברה…</div>
+  ) : (
+    <div className="tsbl-field">
+      <label htmlFor="companyCode">קוד החברה</label>
+      <input id="companyCode" className="tsbl-codein" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())}
+        placeholder="ABCD-1234" autoComplete="off" autoCapitalize="characters" spellCheck={false} />
+      {found ? (
+        <div className="tsbl-company" style={{ marginTop: 4 }}>
+          <div className="av" aria-hidden="true">{found.name.trim().charAt(0)}</div>
+          <div className="txt"><b>{found.name}</b><small>{plan}</small></div>
+        </div>
+      ) : notFound ? (
+        <div className="hint bad" role="alert">הקוד לא נמצא. הוא מופיע בהודעה שקיבלתם מהחברה</div>
+      ) : (
+        <div className="hint">קיבלתם קישור מהחברה? לחיצה עליו ממלאת את הקוד לבד.</div>
+      )}
+    </div>
+  );
 
   return (
-    <div className="tsb" style={{ minHeight: "100dvh" }}>
-      <div className="tsb-hero">
-        <div className="tsb-brand">
-          <BrandMark />
-          <div className="name">TravelSure</div>
-          <div className="tag">Business</div>
-        </div>
-        <h1>הביטוח של הנסיעות לעבודה, באפליקציה אחת.</h1>
-        <p>החברה שלך כבר דאגה לביטוח. נשאר רק להצטרף, וזה לוקח חצי דקה.</p>
-      </div>
-
-      <div className="tsb-joincard">
-        <div className="tsb-steps" aria-hidden="true">
-          <div className={stepCls(1)}>קוד חברה</div>
-          <div className={stepCls(2)}>אימות בנייד</div>
-          <div>מבוטחים</div>
-        </div>
-
-        {step === 1 && (
-          <>
-            <div className="tsb-field">
-              <label htmlFor="companyCode">קוד החברה</label>
-              <input id="companyCode" className="tsb-input ltr code" style={{ borderColor: found ? "var(--navy)" : undefined }} value={code}
-                onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="ABCD-1234" autoComplete="off" />
-              {found && (
-                <div className="tsb-sub">
-                  נמצאה: <b style={{ color: "var(--green)" }}>{found.name}</b> · {found.model === "annual" ? "פוליסה שנתית" : "ביטוח לכל נסיעה"} {found.policyActive ? "פעילה" : ""}
-                </div>
-              )}
-              {notFound && <div className="tsb-sub">הקוד לא נמצא. הוא מופיע בהודעה שקיבלתם מהחברה</div>}
-            </div>
-            <div className="tsb-field">
-              <label htmlFor="mobile">מספר נייד</label>
-              <input id="mobile" className="tsb-input ltr" type="tel" inputMode="tel" autoComplete="tel" value={mobile}
-                onChange={(e) => setMobile(e.target.value)} placeholder="050-0000000" />
-            </div>
-            {err && <div className="tsb-err" role="alert">{err}</div>}
-            <button className="tsb-btn" disabled={busy || !found || mobile.replace(/\D/g, "").length < 9} onClick={send}>
-              {busy ? "שולחים…" : "שלחו לי קוד אימות"}
-            </button>
-            <div className="tsb-sub" style={{ textAlign: "center" }}>קיבלתם קישור מהחברה? לחיצה עליו ממלאת את הקוד לבד.</div>
-          </>
-        )}
-
-        {step === 2 && (
-          <>
-            <div className="tsb-sub">שלחנו קוד ב-SMS למספר <b dir="ltr">{mobile}</b></div>
-            {demo && <div className="tsb-demo">מצב הדגמה: לא נשלח SMS. הקוד הוא <b dir="ltr">{demo}</b></div>}
-            <div className="tsb-field">
-              <label htmlFor="otp">קוד אימות</label>
-              <input id="otp" ref={otpRef} className="tsb-input ltr code" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
-                value={otp} placeholder="••••••"
-                onChange={(e) => {
-                  const v = e.target.value.replace(/\D/g, "").slice(0, 6);
-                  setOtp(v);
-                  if (v.length === 6) verify(v);
-                }} style={{ textAlign: "center", letterSpacing: 8 }} />
-            </div>
-            {err && <div className="tsb-err" role="alert">{err}</div>}
-            <button className="tsb-btn" disabled={busy || otp.length !== 6} onClick={() => verify()}>
-              {busy ? "בודקים…" : "כניסה"}
-            </button>
-            <button className="tsb-btn ghost sm" onClick={() => { setStep(1); setOtp(""); setErr(null); }}>שינוי מספר או קוד חדש</button>
-          </>
-        )}
-      </div>
-
-      <div className="tsb-perks">
-        {["מבוטחים בכל נסיעה לעבודה, בכל העולם", "עזרה בוואטסאפ ובטלפון, מכל מקום", "תביעות והחזרי הוצאות מהטלפון"].map((t) => (
-          <div className="tsb-row" key={t}>
-            <div className="tsb-ico" style={{ width: 36, height: 36, borderRadius: 10 }}><Icon n="check" s={20} /></div>
-            <div>{t}</div>
-          </div>
-        ))}
-      </div>
-      <div className="tsb-foot">הביטוח: הראל חברה לביטוח · השירות: אופיר ושות׳ סוכנות לביטוח</div>
-    </div>
+    <BizLogin
+      title="הביטוח של הנסיעות לעבודה, באפליקציה אחת."
+      text={`${found ? found.name : "החברה שלך"} כבר דאגה לביטוח שלך. נשאר רק להיכנס, וזה לוקח חצי דקה.`}
+      perks={["מבוטחים בכל נסיעה לעבודה", "עזרה בוואטסאפ ובטלפון, מכל מקום", "תביעות והחזרי הוצאות מהטלפון"]}
+      heading="כניסה עם הנייד"
+      sub="המספר שהחברה רשמה עבורך."
+      top={top}
+      ready={!!found}
+      demoWord="מצב הדגמה"
+      send={(mobile) => biz.post<{ sent: boolean; devCode?: string }>("/auth/send", { mobile, companyCode: code.trim() })}
+      verify={async (mobile, c) => (await biz.post<{ token: string }>("/auth/verify", { mobile, code: c })).token}
+      onIn={onIn}
+    />
   );
 }

@@ -4,6 +4,7 @@ import "../biz.css";
 import { biz, getToken, setToken, type AgencyCompany, type AgencyMe, type AgencyOverview } from "../api";
 import { usePwaHead } from "../BizApp";
 import { BrandMark, Icon, Spinner, Toast, useToast, waLink } from "../ui";
+import BizLogin from "../Login";
 import { Book, Clients, Report } from "./AgencyScreens";
 
 // TravelSure Business - agency portal (travelsure.co.il/biz/agency). Built 1:1 from the approved mockup (Agency-Book).
@@ -255,75 +256,23 @@ function JoinModal({ company, onClose }: { company: AgencyCompany; onClose: () =
 }
 
 function AgencyLogin({ onIn }: { onIn: (t: string) => void }) {
-  const [mobile, setMobile] = useState("");
-  const [otp, setOtp] = useState("");
-  const [step, setStep] = useState<1 | 2>(1);
-  const [demo, setDemo] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const send = async (m = mobile) => {
-    setErr(null);
-    setBusy(true);
-    try {
-      const r = await biz.post<{ devCode?: string }>("/agency/auth/send", { mobile: m }, "agency");
-      setDemo(r.devCode ?? null);
-      setStep(2);
-    } catch (e) {
-      setErr((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  const verify = async (v = otp) => {
-    if (v.length !== 6) return;
-    setErr(null);
-    setBusy(true);
-    try {
-      const r = await biz.post<{ token: string }>("/agency/auth/verify", { mobile, code: v }, "agency");
-      onIn(r.token);
-    } catch (e) {
-      setErr((e as Error).message);
-      setBusy(false);
-    }
-  };
   return (
-    <div className="tsbm" style={{ alignItems: "stretch" }}>
-      <div className="tsbm-side tsba-loginside">
-        <div className="tsb-brand"><BrandMark /><div className="name">TravelSure</div><div className="tag">Business · פורטל סוכנים</div></div>
-        <h1>הלקוחות העסקיים שלך, עם ביטוח נסיעות שעובד לבד.</h1>
-        <p>פותחים חברה בדקה, העובדים נרשמים באפליקציה, וכל הנסיעות שלהם אצלך במקום אחד. הביטוח של הראל, השירות של אופיר ושות׳.</p>
-        <ul className="tsba-points">
-          <li>רישום נסיעה לעובד של לקוח עסקי, בלי טפסים</li>
-          <li>אישור ביטוח באנגלית יוצא לעובד מיד</li>
-          <li>כל הלקוחות העסקיים והנסיעות שלהם במקום אחד</li>
-        </ul>
-      </div>
-      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-        <div className="tsbm-panel" style={{ width: "100%", maxWidth: 400, gap: 16 }}>
-          <h2 style={{ fontSize: 22 }}>כניסת סוכנים</h2>
-          {step === 1 ? (
-            <>
-              <div className="tsb-field"><label htmlFor="am">מספר נייד</label>
-                <input id="am" className="tsb-input ltr" type="tel" value={mobile} onChange={(e) => setMobile(e.target.value)} placeholder="050-0000000" autoComplete="tel"
-                  onKeyDown={(e) => { if (e.key === "Enter" && mobile.replace(/\D/g, "").length >= 9) send(); }} /></div>
-              {err && <div className="tsb-err" role="alert">{err}</div>}
-              <button className="tsb-btn" disabled={busy || mobile.replace(/\D/g, "").length < 9} onClick={() => send()}>{busy ? "שולחים…" : "שלחו לי קוד"}</button>
-              <button className="tsb-btn ghost sm" disabled={busy} onClick={() => { setMobile("050-0000010"); send("0500000010"); }}>כניסה לסוכנות ההדגמה</button>
-            </>
-          ) : (
-            <>
-              {demo && <div className="tsb-demo">סוכנות הדגמה: לא נשלח SMS. הקוד הוא <b dir="ltr">{demo}</b></div>}
-              <div className="tsb-field"><label htmlFor="ao">קוד מה-SMS</label>
-                <input id="ao" className="tsb-input ltr code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} style={{ textAlign: "center", letterSpacing: 8 }}
-                  onChange={(e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 6); setOtp(v); if (v.length === 6) verify(v); }} autoFocus /></div>
-              {err && <div className="tsb-err" role="alert">{err}</div>}
-              <button className="tsb-btn" disabled={busy || otp.length !== 6} onClick={() => verify()}>כניסה</button>
-              <button className="tsb-btn ghost sm" onClick={() => { setStep(1); setOtp(""); setDemo(null); }}>חזרה</button>
-            </>
-          )}
-          <div className="tsb-sub">עדיין אין לך גישה? פנו אלינו ונפתח לכם חשבון סוכנות.</div>
-        </div>
-      </div>
-    </div>
+    <BizLogin
+      title="פורטל סוכנים"
+      text="הלקוחות העסקיים שלך, וביטוח לנוסע בלחיצה."
+      perks={["פותחים חברה עסקית בדקה", "רישום נסיעה לכמה עובדים יחד", "כל הנסיעות של הלקוחות שלך"]}
+      heading="כניסת סוכנות"
+      sub="עם הנייד שנפתח לך בעולמית."
+      demoWord="סוכנות הדגמה"
+      send={(mobile) => biz.post<{ devCode?: string }>("/agency/auth/send", { mobile }, "agency")}
+      verify={async (mobile, code) => (await biz.post<{ token: string }>("/agency/auth/verify", { mobile, code }, "agency")).token}
+      onIn={onIn}
+      extra={({ sendAs, busy }) => (
+        <>
+          <div className="tsbl-extra">רוצים להראות ללקוח? <button type="button" className="tsbl-link" disabled={busy} onClick={() => sendAs("0500000010")}>כניסה לסוכנות ההדגמה</button></div>
+          <div className="tsbl-extra" style={{ fontSize: 12.5 }}>עדיין אין לך גישה? פנו אלינו ונפתח לכם חשבון סוכנות.</div>
+        </>
+      )}
+    />
   );
 }

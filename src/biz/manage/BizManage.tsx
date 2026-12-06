@@ -4,6 +4,7 @@ import "../biz.css";
 import { biz, getToken, setToken, type Me } from "../api";
 import { usePwaHead } from "../BizApp";
 import { BrandMark, Icon, type IconName, Spinner, Toast, useToast, waLink } from "../ui";
+import BizLogin from "../Login";
 import Overview from "./Overview";
 import Employees from "./Employees";
 import Trips from "./Trips";
@@ -138,68 +139,18 @@ function DemoBar({ toast }: { toast: (s: string) => void }) {
 }
 
 function ManagerLogin({ onIn }: { onIn: (t: string) => void }) {
-  const [mobile, setMobile] = useState("");
-  const [otp, setOtp] = useState("");
-  const [step, setStep] = useState<1 | 2>(1);
-  const [demo, setDemo] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const send = async () => {
-    setErr(null);
-    setBusy(true);
-    try {
-      const r = await biz.post<{ devCode?: string }>("/auth/send", { mobile, manager: true });
-      setDemo(r.devCode ?? null);
-      setStep(2);
-    } catch (e) {
-      setErr((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  const verify = async (v = otp) => {
-    if (v.length !== 6) return;
-    setErr(null);
-    setBusy(true);
-    try {
-      const r = await biz.post<{ token: string }>("/auth/verify", { mobile, code: v, manager: true });
-      onIn(r.token);
-    } catch (e) {
-      setErr((e as Error).message);
-      setBusy(false);
-    }
-  };
   return (
-    <div className="tsbm" style={{ alignItems: "stretch" }}>
-      <div className="tsbm-side" style={{ width: "42%", maxWidth: 560, padding: 48, justifyContent: "center", gap: 22, position: "static", height: "auto", minHeight: "100dvh" }}>
-        <div className="tsb-brand"><BrandMark /><div className="name">TravelSure</div><div className="tag">Business · ניהול</div></div>
-        <h1 style={{ margin: 0, fontSize: 32, lineHeight: 1.2, color: "#fff" }}>כל הנסיעות של העובדים, במקום אחד.</h1>
-        <p style={{ margin: 0, color: "#D9DDF0", fontSize: 16, lineHeight: 1.6 }}>מי בחו״ל עכשיו, אישור הוצאות בלחיצה, תביעות וחשבונות. הביטוח של הראל, השירות של אופיר ושות׳.</p>
-      </div>
-      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-        <div className="tsbm-panel" style={{ width: "100%", maxWidth: 400, gap: 16 }}>
-          <h2 style={{ fontSize: 22 }}>כניסת מנהלים</h2>
-          {step === 1 ? (
-            <>
-              <div className="tsb-field"><label htmlFor="mm">מספר נייד</label>
-                <input id="mm" className="tsb-input ltr" type="tel" value={mobile} onChange={(e) => setMobile(e.target.value)} placeholder="050-0000000" autoComplete="tel" /></div>
-              {err && <div className="tsb-err" role="alert">{err}</div>}
-              <button className="tsb-btn" disabled={busy || mobile.replace(/\D/g, "").length < 9} onClick={send}>{busy ? "שולחים…" : "שלחו לי קוד"}</button>
-            </>
-          ) : (
-            <>
-              {demo && <div className="tsb-demo">חברת הדגמה: לא נשלח SMS. הקוד הוא <b dir="ltr">{demo}</b></div>}
-              <div className="tsb-field"><label htmlFor="mo">קוד מה-SMS</label>
-                <input id="mo" className="tsb-input ltr code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} style={{ textAlign: "center", letterSpacing: 8 }}
-                  onChange={(e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 6); setOtp(v); if (v.length === 6) verify(v); }} autoFocus /></div>
-              {err && <div className="tsb-err" role="alert">{err}</div>}
-              <button className="tsb-btn" disabled={busy || otp.length !== 6} onClick={() => verify()}>כניסה</button>
-              <button className="tsb-btn ghost sm" onClick={() => { setStep(1); setOtp(""); }}>חזרה</button>
-            </>
-          )}
-          <div className="tsb-sub">עובדים? <Link to="/biz">לאפליקציה</Link></div>
-        </div>
-      </div>
-    </div>
+    <BizLogin
+      title="מסך המנהל"
+      text="העובדים, הנסיעות וההוצאות של החברה, במקום אחד."
+      perks={["רואים מי בחו״ל עכשיו", "עובדים מצטרפים בקישור אחד", "דוח חודשי לחשבונות"]}
+      heading="כניסת מנהל/ת"
+      sub="עם הנייד שנרשם כמנהל/ת החברה."
+      demoWord="חברת הדגמה"
+      send={(mobile) => biz.post<{ devCode?: string }>("/auth/send", { mobile, manager: true })}
+      verify={async (mobile, code) => (await biz.post<{ token: string }>("/auth/verify", { mobile, code, manager: true })).token}
+      onIn={onIn}
+      extra={() => <div className="tsbl-extra">עובדים? <Link className="tsbl-link" to="/biz">לאפליקציה</Link></div>}
+    />
   );
 }
