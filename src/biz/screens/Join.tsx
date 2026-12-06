@@ -35,7 +35,9 @@ export default function Join({ onIn, slug }: { onIn: (token: string) => void; sl
     return () => { alive = false; clearTimeout(h); };
   }, [code]);
 
-  const plan = !found ? "" : found.harel ? "פוליסה אישית בהראל לכל נסיעה" : (found.model === "annual" ? "פוליסה שנתית" : "ביטוח לכל נסיעה") + (found.policyActive ? " פעילה" : "");
+  // Harel company = a personal policy per trip, never "annual" (Rani 2026-12-06 "למה זה רושם פוליסה שנתית פעילה?").
+  // An older server does not say (harel undefined): then no claim at all rather than a wrong one.
+  const plan = !found || found.harel === undefined ? "" : found.harel ? "פוליסה אישית בהראל לכל נסיעה" : (found.model === "annual" ? "פוליסה שנתית" : "ביטוח לכל נסיעה") + (found.policyActive ? " פעילה" : "");
 
   const top = found && !editing ? (
     <div className="tsbl-company">
@@ -66,7 +68,7 @@ export default function Join({ onIn, slug }: { onIn: (token: string) => void; sl
   return (
     <BizLogin
       title="הביטוח של הנסיעות לעבודה, באפליקציה אחת."
-      text={`${found ? found.name : "החברה שלך"} כבר דאגה לביטוח שלך. נשאר רק להיכנס, וזה לוקח חצי דקה.`}
+      text={`${found ? found.name : "החברה שלך"} מבטחת כל נסיעת עבודה שלך. נשאר רק להיכנס, וזה לוקח חצי דקה.`}
       perks={["מבוטחים בכל נסיעה לעבודה", "עזרה בוואטסאפ ובטלפון, מכל מקום", "תביעות והחזרי הוצאות מהטלפון"]}
       heading="כניסה עם הנייד"
       sub="המספר שהחברה רשמה עבורך."
