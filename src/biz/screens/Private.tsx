@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { biz, type Me, type Trip } from "../api";
 import { useBiz } from "../BizApp";
-import { Icon, Sheet, TabBar, ddmm, ddmmyyyy, prettyMobile, todayIso, waLink } from "../ui";
+import { Icon, PRIVATE_TRIPS, Sheet, TabBar, ddmm, ddmmyyyy, prettyMobile, todayIso, waLink } from "../ui";
 
 type Edit = "passport" | "policy" | "email" | "account" | "notify" | "family" | null;
 
@@ -52,6 +52,7 @@ export default function Private() {
           <div className="tsb-sub">ההטבות שלך כעובד/ת {c.name}</div>
         </div>
 
+        {PRIVATE_TRIPS && (<>
         <div className="tsb-card lg">
           <div className="tsb-h">{vacation ? "חופשה עם המשפחה" : "בני המשפחה"}</div>
           {vacation && <div className="tsb-sub">{vacation.destination} · {ddmm(vacation.fromDate)} – {ddmmyyyy(vacation.toDate)} · {vacation.days} ימים</div>}
@@ -81,6 +82,7 @@ export default function Private() {
           <div style={{ fontSize: 14 }}>פוליסה שנתית פרטית: $398 לשנה עד גיל 65, כל נסיעה עד 60 יום.</div>
           <Link to="/annual" style={{ fontWeight: 700, color: "var(--navy)" }}>לבדוק אם זה משתלם לנו ←</Link>
         </div>
+        </>)}
 
         <div className="tsb-card lg" style={{ gap: 0, padding: "6px 16px" }}>
           {rows.map((r, i) => (

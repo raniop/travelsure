@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { biz, type Company, type Expense, type Quote, type Trip } from "../api";
 import { useBiz } from "../BizApp";
+import { DestInput } from "../DestInput";
 import {
-  Icon, PURPOSE, Pill, Sheet, Spinner, TabBar, TopBar, addDays, ddmm, ddmmyyyy, money, todayIso, tripPill, waLink,
+  Icon, PRIVATE_TRIPS, PURPOSE, Pill, Sheet, Spinner, TabBar, TopBar, addDays, ddmm, ddmmyyyy, money, todayIso, tripPill, waLink,
 } from "../ui";
 
 const COVER = [
@@ -136,7 +137,7 @@ export function TripPage() {
             <div className="tsb-note orange"><Icon n="clock" /><div>הנסיעה התקבלה אצלנו. {t.coverage === "perTrip" ? "הפוליסה תצא תוך יום עסקים ותופיע כאן." : "נציג יחזור אליך לגבי הכיסוי."}</div></div>
           )}
           {t.coverage === "private" && (
-            <div className="tsb-note"><Icon n="user" /><div>נסיעה פרטית. בני משפחה מבטחים במחיר עובדים דרך מסך "פרטי".</div></div>
+            <div className="tsb-note"><Icon n="user" /><div>נסיעה פרטית.{PRIVATE_TRIPS ? " בני משפחה מבטחים במחיר עובדים דרך מסך \"פרטי\"." : ""}</div></div>
           )}
           {t.policyNo && <div className="tsb-sub">פוליסה: <b dir="ltr">{t.policyNo}</b> · {d.company.insurer}</div>}
         </div>
@@ -251,7 +252,7 @@ export function NewTrip() {
         <div className="tsb-card lg">
           <div className="tsb-field">
             <label htmlFor="dest">לאן?</label>
-            <input id="dest" className="tsb-input" value={dest} onChange={(e) => setDest(e.target.value)} placeholder="עיר, מדינה" autoComplete="off" />
+            <DestInput id="dest" value={dest} onChange={setDest} />
             {recent.length > 0 && (
               <div className="tsb-chips"><span className="tsb-sub">לאחרונה:</span>{recent.map((r) => <button key={r} className="tsb-chip" onClick={() => setDest(r)}>{r.split(",")[0]}</button>)}</div>
             )}
@@ -273,18 +274,20 @@ export function NewTrip() {
           <div className="tsb-field">
             <div style={{ fontSize: 14, fontWeight: 600, color: "var(--muted)" }}>מטרת הנסיעה</div>
             <div className="tsb-seg" role="group" aria-label="מטרת הנסיעה">
-              {(["work", "bleisure", "private"] as const).map((p) => (
+              {(PRIVATE_TRIPS ? (["work", "bleisure", "private"] as const) : (["work", "bleisure"] as const)).map((p) => (
                 <button key={p} aria-pressed={purpose === p} onClick={() => setPurpose(p)}>{p === "work" ? "עבודה" : p === "bleisure" ? "עבודה + חופשה" : "פרטית"}</button>
               ))}
             </div>
           </div>
         </div>
 
-        <Link to="/biz/me" className="tsb-list-item">
-          <div className="tsb-ico blue"><Icon n="users" /></div>
-          <div className="tsb-grow"><div className="t">מצטרפים בני משפחה?</div><div className="tsb-sub">ביטוח בשבילם במחיר עובדים, בתשלום פרטי</div></div>
-          <Icon n="next" s={18} c="#46557A" />
-        </Link>
+        {PRIVATE_TRIPS && (
+          <Link to="/biz/me" className="tsb-list-item">
+            <div className="tsb-ico blue"><Icon n="users" /></div>
+            <div className="tsb-grow"><div className="t">מצטרפים בני משפחה?</div><div className="tsb-sub">ביטוח בשבילם במחיר עובדים, בתשלום פרטי</div></div>
+            <Icon n="next" s={18} c="#46557A" />
+          </Link>
+        )}
 
         {quote && (
           <div className={"tsb-note " + (quote.covered ? "green" : quote.coverage === "perTrip" ? "" : "orange")}>

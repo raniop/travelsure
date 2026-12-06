@@ -90,6 +90,9 @@ export const ils = (n?: number | null) => money(n, "ILS", 0);
 export const prettyMobile = (m?: string) => (m && m.length === 10 ? `${m.slice(0, 3)}-${m.slice(3)}` : m || "");
 
 // ---------- labels ----------
+/** Private trips and family offers (Rani 2026-12-06: "לא לאפשר בשלב הזה נסיעות פרטיות, כרגע רק עסקיות"). true = back on. */
+export const PRIVATE_TRIPS = false;
+
 export const PURPOSE: Record<string, string> = { work: "נסיעת עבודה", bleisure: "עבודה + חופשה", private: "נסיעה פרטית" };
 export const CATEGORY: Record<string, { label: string; icon: IconName }> = {
   flight: { label: "טיסה", icon: "plane" },

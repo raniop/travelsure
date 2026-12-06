@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { biz, type Quote, type Trip } from "../api";
 import { useManage } from "./BizManage";
+import { DestInput } from "../DestInput";
 import { Icon, PURPOSE, Pill, Spinner, addDays, ddmm, ddmmyyyy, todayIso, tripPill } from "../ui";
 
 export default function Trips() {
@@ -91,7 +92,7 @@ function AddTrip({ onClose, onDone }: { onClose: () => void; onDone: (m: string)
             <option value="">בחרו עובד</option>
             {emps.map((e) => <option key={e.id} value={e.id}>{e.name}{e.department ? " · " + e.department : ""}</option>)}
           </select></div>
-        <div className="tsb-field"><label htmlFor="td">יעד</label><input id="td" className="tsb-input" value={dest} onChange={(e) => setDest(e.target.value)} placeholder="עיר, מדינה" /></div>
+        <div className="tsb-field"><label htmlFor="td">יעד</label><DestInput id="td" value={dest} onChange={setDest} /></div>
         <div className="tsb-row" style={{ gap: 10 }}>
           <div className="tsb-field tsb-grow"><label htmlFor="tf">יציאה</label><input id="tf" type="date" className="tsb-input" min={todayIso()} value={from} onChange={(e) => setFrom(e.target.value)} /></div>
           <div className="tsb-field tsb-grow"><label htmlFor="tt">חזרה</label><input id="tt" type="date" className="tsb-input" min={from} value={to} onChange={(e) => setTo(e.target.value)} /></div>

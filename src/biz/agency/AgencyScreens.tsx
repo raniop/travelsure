@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { biz, type AgencyCompany, type AgencyEmployee, type Quote } from "../api";
 import { Icon, Pill, Spinner, addDays, ddmm, ddmmyyyy, money, prettyMobile, todayIso, type Tone } from "../ui";
 import { joinText, useAgency } from "./BizAgency";
+import { DestInput } from "../DestInput";
 
 const monthName = (ym: string) => new Date(ym + "-01T00:00:00").toLocaleDateString("he-IL", { month: "long", year: "numeric" });
 const shiftMonth = (ym: string, n: number) => {
@@ -203,7 +204,7 @@ export function Book() {
 
               <div className="tsb-field">
                 <label htmlFor="ag-dest">יעד</label>
-                <input id="ag-dest" className="tsb-input" value={dest} onChange={(e) => setDest(e.target.value)} placeholder="בוסטון, ארה״ב" />
+                <DestInput id="ag-dest" value={dest} onChange={setDest} placeholder="בוסטון, ארצות הברית" />
               </div>
               <div className="tsba-dates">
                 <div className="tsb-field"><label htmlFor="ag-f">יציאה</label><input id="ag-f" type="date" className="tsb-input" value={from} min={addDays(todayIso(), -1)} onChange={(e) => { setFrom(e.target.value); if (to < e.target.value) setTo(e.target.value); }} /></div>
