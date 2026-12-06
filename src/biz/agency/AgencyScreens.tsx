@@ -289,7 +289,7 @@ function MonthCard() {
 
 // ======================================================================= לקוחות עסקיים
 export function Clients() {
-  const { ov, newCompany, showJoin } = useAgency();
+  const { ov, newCompany, showJoin, rename } = useAgency();
   const nav = useNavigate();
   const t = ov!.totals;
   return (
@@ -311,7 +311,13 @@ export function Clients() {
                   const s = companyState(c);
                   return (
                     <tr key={c.id}>
-                      <td><b style={{ color: "var(--navy)" }}>{c.name}</b><div className="tsb-sub" dir="ltr" style={{ textAlign: "right" }}>{c.code}</div></td>
+                      <td>
+                        <div className="tsb-row" style={{ gap: 6 }}>
+                          <b style={{ color: "var(--navy)" }}>{c.name}</b>
+                          {c.nameEn !== undefined && /* the server that can rename sends nameEn (null too); an older one doesn't */ <button className="tsba-rename" onClick={() => rename(c)} aria-label={"שינוי שם · " + c.name} title="שינוי שם"><Icon n="edit" s={15} /></button>}
+                        </div>
+                        <div className="tsb-sub" dir="ltr" style={{ textAlign: "right" }}>{c.code}</div>
+                      </td>
                       <td><Pill tone={s.tone}>{s.label}</Pill>{c.policyTo && c.model === "annual" && !c.awaitingPolicy && <div className="tsb-sub">עד {ddmmyyyy(c.policyTo)}</div>}</td>
                       <td className="num">{c.joined} / {c.employees}</td>
                       <td className="num">{c.tripsMonth}</td>

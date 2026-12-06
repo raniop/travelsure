@@ -16,6 +16,7 @@ type Ctx = {
   toast: (s: string) => void;
   newCompany: () => void;
   showJoin: (c: AgencyCompany) => void;
+  rename: (c: AgencyCompany) => void;
 };
 const ACtx = createContext<Ctx | null>(null);
 export const useAgency = () => useContext(ACtx)!;
@@ -34,6 +35,7 @@ export default function BizAgency() {
   const [toastText, toast] = useToast();
   const [opening, setOpening] = useState(false);
   const [joinOf, setJoinOf] = useState<AgencyCompany | null>(null);
+  const [renameOf, setRenameOf] = useState<AgencyCompany | null>(null);
   const { pathname } = useLocation();
 
   const reload = useCallback(async () => {
@@ -77,7 +79,7 @@ export default function BizAgency() {
 
   const isOn = (to: string) => (to === "/biz/agency" ? pathname === to || pathname === to + "/" : pathname.startsWith(to));
   return (
-    <ACtx.Provider value={{ me, ov, reload, toast, newCompany: () => setOpening(true), showJoin: setJoinOf }}>
+    <ACtx.Provider value={{ me, ov, reload, toast, newCompany: () => setOpening(true), showJoin: setJoinOf, rename: setRenameOf }}>
       <div className="tsbm tsba">
         <header className="tsba-head">
           <div className="tsb-brand tsba-brand">
@@ -114,6 +116,7 @@ export default function BizAgency() {
         </main>
         {opening && <NewCompanyModal onClose={() => setOpening(false)} onDone={() => reload()} />}
         {joinOf && <JoinModal company={joinOf} onClose={() => setJoinOf(null)} />}
+        {renameOf && <RenameModal company={renameOf} onClose={() => setRenameOf(null)} />}
         <Toast text={toastText} />
       </div>
     </ACtx.Provider>
@@ -250,6 +253,44 @@ function JoinModal({ company, onClose }: { company: AgencyCompany; onClose: () =
       <div className="tsbm-modal" role="dialog" aria-modal="true" aria-label={"קישור וקוד · " + company.name} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 620 }}>
         <h2 className="tsb-h" style={{ fontSize: 20 }}>{company.name}</h2>
         <JoinDetails company={company} managerMobile={company.managerMobile} onClose={onClose} />
+      </div>
+    </div>
+  );
+}
+
+/** "שינוי שם" of a client company (Rani 2026-12-06): Hebrew + English (the English insurance confirmation). Code and link stay. */
+function RenameModal({ company, onClose }: { company: AgencyCompany; onClose: () => void }) {
+  const { reload, toast } = useAgency();
+  const [name, setName] = useState(company.name);
+  const [nameEn, setNameEn] = useState(company.nameEn ?? "");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const go = async () => {
+    setErr(null);
+    setBusy(true);
+    try {
+      const r = await biz.post<{ changed: boolean }>(`/agency/companies/${company.id}/name`, { name: name.trim(), nameEn: nameEn.trim() }, "agency");
+      await reload();
+      toast(r.changed ? "השם נשמר" : "לא השתנה דבר");
+      onClose();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="tsbm-modal-back" onClick={onClose}>
+      <div className="tsbm-modal" role="dialog" aria-modal="true" aria-label={"שינוי שם · " + company.name} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
+        <h2 className="tsb-h" style={{ fontSize: 20 }}>שינוי שם · {company.name}</h2>
+        <div className="tsb-field"><label htmlFor="rn-n">שם החברה <span>(כמו שהעובדים יראו)</span></label><input id="rn-n" className="tsb-input" value={name} onChange={(e) => setName(e.target.value)} maxLength={200} /></div>
+        <div className="tsb-field"><label htmlFor="rn-e">שם באנגלית <span>(לאישור הביטוח באנגלית)</span></label><input id="rn-e" className="tsb-input ltr" value={nameEn} onChange={(e) => setNameEn(e.target.value)} maxLength={120} placeholder="Orbit Software Ltd." /></div>
+        <div className="tsb-sub">קוד החברה והקישור לעובדים לא משתנים, אז מה שכבר נשלח ממשיך לעבוד. השם החדש מופיע מיד אצל העובדים והמנהל/ת.</div>
+        {err && <div className="tsb-err" role="alert">{err}</div>}
+        <div className="tsb-row" style={{ gap: 8 }}>
+          <button className="tsb-btn sm" disabled={busy || name.trim().length < 2} onClick={go}>{busy ? "שומרים…" : "שמירה"}</button>
+          <button className="tsb-btn ghost sm" onClick={onClose}>ביטול</button>
+        </div>
       </div>
     </div>
   );
