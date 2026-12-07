@@ -73,7 +73,7 @@ type TimelineItem = { at: string; amount: number; title: string; detail?: string
  * Deposits and charges in one list, by date: PayBox deposits (or deposits written in the app when
  * there is no PayBox file, or after its last row), event charges on the event's date, manual fixes.
  */
-function MoneyTimeline({ data, onReceipt }: { data: PublicMemberPage; onReceipt: (id: string) => void }) {
+function MoneyTimeline({ data, balance, onReceipt }: { data: PublicMemberPage; balance: number; onReceipt: (id: string) => void }) {
   const items: TimelineItem[] = [];
   const pb = data.paybox;
   const pbLast = pb ? pb.meta.last_date.replace(" ", "T") : "";
@@ -129,6 +129,20 @@ function MoneyTimeline({ data, onReceipt }: { data: PublicMemberPage; onReceipt:
   items.sort((a, b) => b.at.localeCompare(a.at));
   if (items.length === 0) return <p className="text-sm text-muted-foreground">עדיין אין הפקדות או חיובים.</p>;
 
+  // The balance after each row (Rani 2026-12-07: "לא רואים את המצב הנכון שלו בכל רגע"), walked back from the balance now.
+  // When the rows don't add up to it (old deposits before the 18/11/2026 PayBox check were never saved one by one),
+  // it is shown only from that check on, where every deposit is recorded.
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  const total = items.reduce((s, it) => s + (it.pending ? 0 : it.amount), 0);
+  const complete = Math.abs(total - balance) < 0.01;
+  const after = new Map<TimelineItem, number>();
+  let run = r2(balance);
+  for (const it of items) {
+    if (it.pending) continue;
+    if (complete || it.at.replace(" ", "T").slice(0, 16) >= "2026-11-18T12:30") after.set(it, run);
+    run = r2(run - it.amount);
+  }
+
   let lastMonth = "";
   return (
     <div className="rounded-2xl border bg-card/50">
@@ -162,13 +176,17 @@ function MoneyTimeline({ data, onReceipt }: { data: PublicMemberPage; onReceipt:
               {it.pending ? (
                 <span className="shrink-0 text-xs text-muted-foreground">עוד לא חושב</span>
               ) : (
-                <span
-                  dir="ltr"
-                  className={`shrink-0 font-bold tabular-nums ${it.amount > 0 ? "text-emerald-700" : it.amount < 0 ? "text-red-600" : ""}`}
-                >
-                  {it.amount > 0 ? "+" : it.amount < 0 ? "−" : ""}
-                  {Math.abs(it.amount).toFixed(2)} ₪
-                </span>
+                <div className="shrink-0 text-left">
+                  <div dir="ltr" className={`font-bold tabular-nums ${it.amount > 0 ? "text-emerald-700" : it.amount < 0 ? "text-red-600" : ""}`}>
+                    {it.amount > 0 ? "+" : it.amount < 0 ? "−" : ""}
+                    {Math.abs(it.amount).toFixed(2)} ₪
+                  </div>
+                  {after.has(it) && (
+                    <div className={`whitespace-nowrap text-[11px] ${after.get(it)! < 0 ? "text-red-600/80" : "text-muted-foreground"}`}>
+                      יתרה <span dir="ltr" className="tabular-nums">{money(after.get(it)!)}</span>
+                    </div>
+                  )}
+                </div>
               )}
             </div>
             {it.receipts && it.receipts.length > 0 && (
@@ -609,7 +627,7 @@ const BBQMemberPage = () => {
               (רק עדכנה את היתרה), ולכן ההפקדות הישנות מופיעות כסכום אחד. מעכשיו כל הפקדה נרשמת כאן עם התאריך והסכום.
             </p>
           )}
-          <MoneyTimeline data={data} onReceipt={setReceipt} />
+          <MoneyTimeline data={data} balance={balance} onReceipt={setReceipt} />
         </Section>
 
         {data.transfers.length > 0 && (
