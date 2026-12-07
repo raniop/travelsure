@@ -1,3 +1,4 @@
+import { DateField } from "@/components/DateField";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { biz, type Claim, type Trip } from "../api";
@@ -115,7 +116,7 @@ export default function ClaimFlow() {
             </div>
             <div className="tsb-field">
               <label htmlFor="cdate">מתי זה קרה?</label>
-              <input id="cdate" type="date" className="tsb-input" max={todayIso()} value={eventDate} onChange={(e) => setEventDate(e.target.value)} />
+              <DateField id="cdate" className="tsb-input" max={todayIso()} value={eventDate} onChange={(val) => setEventDate(val)} />
             </div>
             <div className="tsb-field">
               <label htmlFor="cdesc">מה קרה, בכמה מילים</label>

@@ -1,3 +1,4 @@
+import { DateField } from "@/components/DateField";
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { biz, type Company, type Expense, type Quote, type Trip } from "../api";
@@ -172,7 +173,7 @@ export function TripPage() {
           <h2 className="tsb-h">הארכת נסיעה</h2>
           <div className="tsb-field">
             <label htmlFor="newTo">תאריך חזרה חדש</label>
-            <input id="newTo" type="date" className="tsb-input" min={addDays(t.toDate, 1)} value={newTo} onChange={(e) => setNewTo(e.target.value)} />
+            <DateField id="newTo" className="tsb-input" min={addDays(t.toDate, 1)} value={newTo} onChange={(val) => setNewTo(val)} />
           </div>
           <button className="tsb-btn" disabled={busy || !newTo} onClick={doExtend}>{busy ? "שומרים…" : "עדכון הביטוח"}</button>
         </Sheet>
@@ -247,11 +248,11 @@ export function NewTrip() {
           <div className="tsb-row" style={{ gap: 10 }}>
             <div className="tsb-field tsb-grow">
               <label htmlFor="dFrom">יציאה</label>
-              <input id="dFrom" type="date" className="tsb-input" min={todayIso()} value={from} onChange={(e) => { setFrom(e.target.value); if (to < e.target.value) setTo(e.target.value); }} />
+              <DateField id="dFrom" className="tsb-input" min={todayIso()} value={from} onChange={(val) => { setFrom(val); if (to < val) setTo(val); }} />
             </div>
             <div className="tsb-field tsb-grow">
               <label htmlFor="dTo">חזרה</label>
-              <input id="dTo" type="date" className="tsb-input" min={from} value={to} onChange={(e) => setTo(e.target.value)} />
+              <DateField id="dTo" className="tsb-input" min={from} value={to} onChange={(val) => setTo(val)} />
             </div>
           </div>
           <div className="tsb-field">

@@ -1,3 +1,4 @@
+import { DateField } from "@/components/DateField";
 import { useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Check, Loader2, Plus, ShieldCheck, UserRound, X } from "lucide-react";
@@ -628,13 +629,13 @@ const MockupPurchase = () => {
                 ).map(([fid, label, value, setValue, min]) => (
                   <div key={fid} className="flex flex-col gap-1.5">
                     <label htmlFor={fid} className={agencyLabel}>{label}</label>
-                    <input
+                    <DateField
+                      wrapperClassName="min-w-0"
                       id={fid}
-                      type="date"
                       min={min}
                       value={value}
-                      onChange={(e) => {
-                        setValue(e.target.value);
+                      onChange={(val) => {
+                        setValue(val);
                         setDateError("");
                       }}
                       className={`${agencyField} min-w-0 appearance-none !px-3 !text-[15px] md:!text-[17px] ${dateError ? "!border-[#B42318]" : ""}`}

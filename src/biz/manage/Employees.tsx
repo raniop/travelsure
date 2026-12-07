@@ -1,3 +1,4 @@
+import { DateField } from "@/components/DateField";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { biz, type Company } from "../api";
@@ -193,12 +194,12 @@ function EmpModal({ emp, onClose, onDone }: { emp: Emp | null; onClose: () => vo
         </div>
         <div className="tsb-row" style={{ gap: 10 }}>
           <div className="tsb-field tsb-grow"><label htmlFor="ee">מייל</label><input id="ee" className="tsb-input ltr" value={v.email} onChange={set("email")} /></div>
-          <div className="tsb-field tsb-grow"><label htmlFor="ep">תוקף דרכון</label><input id="ep" type="date" className="tsb-input" value={v.passportExpiry} onChange={set("passportExpiry")} /></div>
+          <div className="tsb-field tsb-grow"><label htmlFor="ep">תוקף דרכון</label><DateField id="ep" className="tsb-input" value={v.passportExpiry} onChange={(val) => setV({ ...v, passportExpiry: val })} /></div>
         </div>
         <div className="tsb-sub" style={{ fontWeight: 600 }}>פרטים לפוליסה בהראל <span style={{ fontWeight: 400 }}>(העובד יכול גם להשלים לבד באפליקציה)</span></div>
         <div className="tsb-row" style={{ gap: 10 }}>
           <div className="tsb-field tsb-grow"><label htmlFor="eid">תעודת זהות</label><input id="eid" className="tsb-input ltr" inputMode="numeric" maxLength={9} value={v.personId} onChange={(e) => setV({ ...v, personId: e.target.value.replace(/\D/g, "").slice(0, 9) })} /></div>
-          <div className="tsb-field tsb-grow"><label htmlFor="ebd">תאריך לידה</label><input id="ebd" type="date" className="tsb-input" value={v.birthDate} onChange={set("birthDate")} /></div>
+          <div className="tsb-field tsb-grow"><label htmlFor="ebd">תאריך לידה</label><DateField id="ebd" className="tsb-input" value={v.birthDate} onChange={(val) => setV({ ...v, birthDate: val })} /></div>
           <div className="tsb-field"><div style={{ fontSize: 14, fontWeight: 600, color: "var(--muted)" }}>מין</div>
             <div className="tsb-seg" role="group" aria-label="מין">
               <button type="button" aria-pressed={v.gender === "M"} onClick={() => setV({ ...v, gender: "M" })}>ז</button>

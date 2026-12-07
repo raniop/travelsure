@@ -1,5 +1,6 @@
 "use client";
 
+import { DateField } from "@/components/DateField";
 import { useEffect, useMemo, useState, useRef } from "react";
 import {
   isValidIsraeliId,
@@ -1434,25 +1435,23 @@ export default function BuyInsNew() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3" dir="rtl">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1 text-right">תאריך יציאה</label>
-                  <input
-                    type="date"
+                  <DateField
                     value={travelDates.from}
-                    onChange={(e) => {
+                    onChange={(val) => {
                       setTravelDateError("");
-                      setTravelDates((prev) => ({ ...prev, from: e.target.value }));
+                      setTravelDates((prev) => ({ ...prev, from: val }));
                     }}
                     className="w-full h-10 sm:h-11 rounded-xl border border-slate-300/90 bg-white/95 px-3 text-sm text-[#0b4e86] shadow-sm focus:outline-none focus:ring-2 focus:ring-sky-200 focus:border-sky-400"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1 text-right">תאריך חזרה</label>
-                  <input
-                    type="date"
+                  <DateField
                     value={travelDates.to}
                     min={travelDates.from || undefined}
-                    onChange={(e) => {
+                    onChange={(val) => {
                       setTravelDateError("");
-                      setTravelDates((prev) => ({ ...prev, to: e.target.value }));
+                      setTravelDates((prev) => ({ ...prev, to: val }));
                     }}
                     className="w-full h-10 sm:h-11 rounded-xl border border-slate-300/90 bg-white/95 px-3 text-sm text-[#0b4e86] shadow-sm focus:outline-none focus:ring-2 focus:ring-sky-200 focus:border-sky-400"
                   />

@@ -1,3 +1,4 @@
+import { DateField } from "@/components/DateField";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { biz, type Quote, type Trip } from "../api";
@@ -94,8 +95,8 @@ function AddTrip({ onClose, onDone }: { onClose: () => void; onDone: (m: string)
           </select></div>
         <div className="tsb-field"><label htmlFor="td">יעד</label><DestInput id="td" value={dest} onChange={setDest} /></div>
         <div className="tsb-row" style={{ gap: 10 }}>
-          <div className="tsb-field tsb-grow"><label htmlFor="tf">יציאה</label><input id="tf" type="date" className="tsb-input" min={todayIso()} value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-          <div className="tsb-field tsb-grow"><label htmlFor="tt">חזרה</label><input id="tt" type="date" className="tsb-input" min={from} value={to} onChange={(e) => setTo(e.target.value)} /></div>
+          <div className="tsb-field tsb-grow"><label htmlFor="tf">יציאה</label><DateField id="tf" className="tsb-input" min={todayIso()} value={from} onChange={(val) => setFrom(val)} /></div>
+          <div className="tsb-field tsb-grow"><label htmlFor="tt">חזרה</label><DateField id="tt" className="tsb-input" min={from} value={to} onChange={(val) => setTo(val)} /></div>
         </div>
         <div className="tsb-row" style={{ gap: 10 }}>
           <div className="tsb-field tsb-grow"><label htmlFor="tfl">טיסה (לא חובה)</label><input id="tfl" className="tsb-input ltr" value={flight} onChange={(e) => setFlight(e.target.value.toUpperCase())} /></div>

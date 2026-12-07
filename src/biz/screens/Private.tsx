@@ -1,3 +1,4 @@
+import { DateField } from "@/components/DateField";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { biz, type Me, type Trip } from "../api";
@@ -138,7 +139,7 @@ function EditSheet({ what, me, onClose, onDone }: { what: Exclude<Edit, null>; m
   return (
     <Sheet onClose={onClose} label={title}>
       <h2 className="tsb-h">{title}</h2>
-      {what === "passport" && <input type="date" className="tsb-input" min={todayIso()} value={v1} onChange={(e) => setV1(e.target.value)} aria-label="תוקף הדרכון" />}
+      {what === "passport" && <DateField className="tsb-input" min={todayIso()} value={v1} onChange={(val) => setV1(val)} aria-label="תוקף הדרכון" />}
       {what === "policy" && (
         <>
           <div className="tsb-sub">פעם אחת, והפוליסה בהראל יוצאת על שמך בכל נסיעה. השם באנגלית בדיוק כמו בדרכון.</div>
@@ -146,7 +147,7 @@ function EditSheet({ what, me, onClose, onDone }: { what: Exclude<Edit, null>; m
             <input id="pid" className="tsb-input ltr" inputMode="numeric" autoComplete="off" maxLength={9} value={pd.personId} onChange={(e) => setPd({ ...pd, personId: e.target.value.replace(/\D/g, "").slice(0, 9) })} placeholder="9 ספרות" /></div>
           <div className="tsb-row" style={{ gap: 10 }}>
             <div className="tsb-field tsb-grow"><label htmlFor="pbd">תאריך לידה</label>
-              <input id="pbd" type="date" className="tsb-input" max={todayIso()} value={pd.birthDate} onChange={(e) => setPd({ ...pd, birthDate: e.target.value })} /></div>
+              <DateField id="pbd" className="tsb-input" max={todayIso()} value={pd.birthDate} onChange={(val) => setPd({ ...pd, birthDate: val })} /></div>
             <div className="tsb-field"><div style={{ fontSize: 14, fontWeight: 600, color: "var(--muted)" }}>מין</div>
               <div className="tsb-seg" role="group" aria-label="מין">
                 <button aria-pressed={pd.gender === "M"} onClick={() => setPd({ ...pd, gender: "M" })}>זכר</button>
@@ -182,7 +183,7 @@ function EditSheet({ what, me, onClose, onDone }: { what: Exclude<Edit, null>; m
             <button aria-pressed={rel === "spouse"} onClick={() => setRel("spouse")}>בן/בת זוג</button>
             <button aria-pressed={rel === "child"} onClick={() => setRel("child")}>ילד/ה</button>
           </div>
-          <div className="tsb-field"><label htmlFor="fb">תאריך לידה <span>(לא חובה)</span></label><input id="fb" type="date" className="tsb-input" max={todayIso()} value={v2} onChange={(e) => setV2(e.target.value)} /></div>
+          <div className="tsb-field"><label htmlFor="fb">תאריך לידה <span>(לא חובה)</span></label><DateField id="fb" className="tsb-input" max={todayIso()} value={v2} onChange={(val) => setV2(val)} /></div>
         </>
       )}
       {err && <div className="tsb-err" role="alert">{err}</div>}

@@ -1,3 +1,4 @@
+import { DateField } from "@/components/DateField";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Briefcase, Car, FileDown, FileText, Home, Luggage, Users } from "lucide-react";
@@ -202,13 +203,12 @@ const MockupV2 = () => {
               <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-3.5">
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="t-from" className={labelClass}>יציאה</label>
-                  <input
+                  <DateField
                     id="t-from"
-                    type="date"
                     min={today}
                     value={fromDate}
-                    onChange={(e) => {
-                      setFromDate(e.target.value);
+                    onChange={(val) => {
+                      setFromDate(val);
                       setFormError("");
                     }}
                     className={`${fieldClass} !px-3 !text-[15px] md:!px-[14px] md:!text-[17px]`}
@@ -216,13 +216,12 @@ const MockupV2 = () => {
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="t-to" className={labelClass}>חזרה</label>
-                  <input
+                  <DateField
                     id="t-to"
-                    type="date"
                     min={fromDate || today}
                     value={toDate}
-                    onChange={(e) => {
-                      setToDate(e.target.value);
+                    onChange={(val) => {
+                      setToDate(val);
                       setFormError("");
                     }}
                     className={`${fieldClass} !px-3 !text-[15px] md:!px-[14px] md:!text-[17px]`}

@@ -1,3 +1,4 @@
+import { DateField } from "@/components/DateField";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { biz, type Expense, type Trip } from "../api";
@@ -179,7 +180,7 @@ function ExpenseSheet({ exp, trips, onClose, onSaved }: { exp: Expense | null; t
       <div className="tsb-row" style={{ gap: 10 }}>
         <div className="tsb-field tsb-grow">
           <label htmlFor="edate">תאריך הקבלה</label>
-          <input id="edate" type="date" className="tsb-input" max={today} value={date} onChange={(e) => setDate(e.target.value)} />
+          <DateField id="edate" className="tsb-input" max={today} value={date} onChange={(val) => setDate(val)} />
         </div>
         <div className="tsb-field tsb-grow">
           <label htmlFor="etrip">נסיעה</label>

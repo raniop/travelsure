@@ -1,3 +1,4 @@
+import { DateField } from "@/components/DateField";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
 import { apiClient, type LedgerEntry, type PayboxMeta, type PayboxNote, type PayboxStoredRow } from "@/integrations/api/client";
@@ -248,7 +249,7 @@ export function PayboxReconcileCard({ groupId }: { groupId: string }) {
                     </option>
                   ))}
                 </select>
-                <Input type="date" className="h-9" value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
+                <DateField className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm" value={draft.date} onChange={(val) => setDraft({ ...draft, date: val })} />
                 <Input
                   type="number"
                   step="0.01"

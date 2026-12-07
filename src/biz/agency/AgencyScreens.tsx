@@ -1,3 +1,4 @@
+import { DateField } from "@/components/DateField";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { biz, type AgencyCompany, type AgencyEmployee, type Quote } from "../api";
@@ -209,8 +210,8 @@ export function Book() {
                 <DestInput id="ag-dest" value={dest} onChange={setDest} placeholder="בוסטון, ארצות הברית" />
               </div>
               <div className="tsba-dates">
-                <div className="tsb-field"><label htmlFor="ag-f">יציאה</label><input id="ag-f" type="date" className="tsb-input" value={from} min={addDays(todayIso(), -1)} onChange={(e) => { setFrom(e.target.value); if (to < e.target.value) setTo(e.target.value); }} /></div>
-                <div className="tsb-field"><label htmlFor="ag-t">חזרה</label><input id="ag-t" type="date" className="tsb-input" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></div>
+                <div className="tsb-field"><label htmlFor="ag-f">יציאה</label><DateField id="ag-f" className="tsb-input" value={from} min={addDays(todayIso(), -1)} onChange={(val) => { setFrom(val); if (to < val) setTo(val); }} /></div>
+                <div className="tsb-field"><label htmlFor="ag-t">חזרה</label><DateField id="ag-t" className="tsb-input" value={to} min={from} onChange={(val) => setTo(val)} /></div>
               </div>
             </div>
 
