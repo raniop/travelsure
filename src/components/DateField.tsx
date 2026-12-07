@@ -129,12 +129,13 @@ function MonthCalendar({ value, min, max, onPick }: { value: string; min?: strin
 
   return (
     <div dir="rtl" className="w-[320px] max-w-[calc(100vw-24px)] select-none p-3 text-[#000144]">
-      <div className="mb-2 flex items-center justify-between gap-2">
+      {/* grid, not flex+justify-between: index.css turns that combination into row-reverse under dir=rtl */}
+      <div className="mb-2 grid grid-cols-[auto_1fr_auto] items-center gap-2">
         <button type="button" aria-label="החודש הקודם" disabled={!prevOk} onClick={() => go(-1)}
           className="inline-flex h-9 w-9 items-center justify-center rounded-full hover:bg-[#F1F4F9] disabled:opacity-25 disabled:hover:bg-transparent">
           <ChevronRight className="h-5 w-5" />
         </button>
-        <div className="flex items-center gap-1.5 text-[17px] font-bold">
+        <div className="flex items-center justify-center gap-1.5 text-[17px] font-bold">
           <span>{HE_MONTHS[view.m]}</span>
           <select aria-label="שנה" value={view.y} onChange={(e) => setView((v) => ({ ...v, y: +e.target.value }))}
             className="cursor-pointer rounded-md border-0 bg-transparent px-1 py-0.5 text-[17px] font-bold text-[#000144] hover:bg-[#F1F4F9] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00A247]">
