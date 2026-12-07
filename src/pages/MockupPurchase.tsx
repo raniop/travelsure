@@ -632,6 +632,7 @@ const MockupPurchase = () => {
                     <DateField
                       wrapperClassName="min-w-0"
                       id={fid}
+                      next={fid === "mp-from" ? "mp-to" : undefined}
                       min={min}
                       value={value}
                       onChange={(val) => {

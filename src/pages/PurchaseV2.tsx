@@ -1011,6 +1011,7 @@ const PurchaseV2 = () => {
                     <DateField
                       wrapperClassName="min-w-0"
                       id={fid}
+                      next={fid === "pv-from" ? "pv-to" : undefined}
                       min={min}
                       value={value}
                       onChange={(val) => {

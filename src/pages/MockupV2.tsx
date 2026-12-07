@@ -204,7 +204,7 @@ const MockupV2 = () => {
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="t-from" className={labelClass}>יציאה</label>
                   <DateField
-                    id="t-from"
+                    id="t-from" next="t-to"
                     min={today}
                     value={fromDate}
                     onChange={(val) => {

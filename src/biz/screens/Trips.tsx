@@ -248,7 +248,7 @@ export function NewTrip() {
           <div className="tsb-row" style={{ gap: 10 }}>
             <div className="tsb-field tsb-grow">
               <label htmlFor="dFrom">יציאה</label>
-              <DateField id="dFrom" className="tsb-input" min={todayIso()} value={from} onChange={(val) => { setFrom(val); if (to < val) setTo(val); }} />
+              <DateField id="dFrom" next="dTo" className="tsb-input" min={todayIso()} value={from} onChange={(val) => { setFrom(val); if (to < val) setTo(val); }} />
             </div>
             <div className="tsb-field tsb-grow">
               <label htmlFor="dTo">חזרה</label>
