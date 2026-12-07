@@ -9,7 +9,6 @@ import { ReportTransferDialog, TransferStatusBadge } from "@/components/bbq/Tran
 import { PAYBOX_GROUP_LINK } from "@/lib/bbq/payboxMessages";
 import { isNettedDeposit, PAYBOX_BASELINE_LOCAL, PAYBOX_BASELINE_UTC } from "@/lib/bbq/paybox";
 import { useBbqTheme } from "@/lib/bbq/theme";
-import { StreakMemberSection } from "@/components/bbq/Streak";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -493,11 +492,7 @@ const BBQMemberPage = () => {
           </Section>
         )}
 
-        {data.streak && (
-          <Section title="אלוף ההתמדה" icon={<span aria-hidden="true">🏆</span>}>
-            <StreakMemberSection streak={data.streak} memberId={data.member.id} />
-          </Section>
-        )}
+        {/* "אלוף ההתמדה" is not shown on the member's page (Rani 2026-12-07: "אין צורך להציג אלוף ההתמדה פה"); it stays in the manager */}
 
         <Section title="ההפקדות והחיובים שלי" icon={<Wallet className="h-5 w-5" />}>
           {(() => {
