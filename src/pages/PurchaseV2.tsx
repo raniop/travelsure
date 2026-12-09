@@ -564,6 +564,14 @@ const PurchaseV2 = () => {
     setPrimary(track({ key: normalized, source: "manual", data: { ...EMPTY, id: normalized } }));
   };
 
+  // A full, valid ID checks on its own - no need to press "המשך" (Rani 2026-12-09: "כבר בשלב הזה אם הוא מזהה את הבנאדם שירשום משהו יפה")
+  useEffect(() => {
+    if (id.length !== 9 || primary || checking || !isValidIsraeliId(id)) return;
+    const t = window.setTimeout(() => void lookupPrimary(), 250);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
   const closeAdd = () => {
     setAddingId(null);
     setAddError("");
@@ -815,6 +823,28 @@ const PurchaseV2 = () => {
                   />
                   {idError && <p id="pv-id-err" role="alert" className={errorText}>{idError}</p>}
                 </div>
+                {primary?.source === "crm" && (
+                  <div
+                    role="status"
+                    className="flex items-center gap-4 rounded-[20px] border-2 border-[#BFE6CD] bg-[#EEF9F2] p-4 animate-in fade-in slide-in-from-top-2 duration-500 motion-reduce:animate-none"
+                  >
+                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#00A247] text-white">
+                      <Check aria-hidden="true" className="h-7 w-7" strokeWidth={3} />
+                    </span>
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <p className="m-0 text-[21px] font-black leading-tight text-[#000144]">
+                        {firstName(primary.data) ? `${firstName(primary.data)}, שמחים לראות אותך שוב!` : "שמחים לראות אותך שוב!"}
+                      </p>
+                      <p className="m-0 text-[15px] font-semibold text-[#2B6A43]">
+                        {familyLoading
+                          ? "הפרטים שלך כבר אצלנו, אז אין צורך למלא אותם שוב."
+                          : familyOptions.length > 0
+                            ? `הפרטים שלך כבר אצלנו, וגם של ${familyOptions.length === 1 ? "מי שנסע/ה איתך" : `${familyOptions.length} מבני המשפחה שנסעו איתך`}.`
+                            : "הפרטים שלך כבר אצלנו, אז אין צורך למלא אותם שוב."}
+                      </p>
+                    </div>
+                  </div>
+                )}
                 {!primary && (
                   <button type="submit" className={btnPrimary} disabled={checking || id.length < 5}>
                     {checking ? (
@@ -843,7 +873,7 @@ const PurchaseV2 = () => {
                   <>
                     <div className="flex flex-col gap-2">
                       <h2 id="pv-primary-title" className={h2}>
-                        שלום{firstName(primary.data) ? ` ${firstName(primary.data)}` : ""}, מצאנו אותך
+                        הפרטים שלך
                       </h2>
                       <p className={lead}>
                         {primaryFields.length && !editContact[primary.key]
