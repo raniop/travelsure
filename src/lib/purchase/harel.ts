@@ -161,6 +161,14 @@ export type SpecialDiscountInfo = {
   policyLabel: string;
 };
 
+/** The newest policy of one insured (by issue date), whatever it had - "what we did last time". */
+export type LastPolicyInfo = {
+  /** Month of purchase, "09/2026" ("" when the policy has no date) */
+  when: string;
+  /** "10" | "15" | "20" when that policy was an "אופיר מיוחד" one, "" when it had no special discount */
+  discountPercent: string;
+};
+
 export type DiscountSwitchLinkInfo = {
   aff: string;
   url: string;
@@ -523,11 +531,15 @@ export const mapPoliciesToCustomers = (policies: unknown, normalizedId: string) 
       additionalCustomers: [] as AdditionalCustomer[],
       priorConditionById: {} as Record<string, PriorConditionInfo>,
       specialDiscountById: {} as Record<string, SpecialDiscountInfo>,
+      lastPolicyById: {} as Record<string, LastPolicyInfo>,
     };
   }
 
   const priorConditionById: Record<string, PriorConditionInfo> = {};
   const specialDiscountById: Record<string, SpecialDiscountInfo> = {};
+  // specialDiscountById = the newest policy that HAD a special discount (the current form's chip);
+  // lastPolicyById = the newest policy, discount or not (PurchaseV2: "בפעם הקודמת")
+  const lastPolicyById: Record<string, LastPolicyInfo & { score: number }> = {};
   if (Array.isArray(policies)) {
     const latestByPersonId = new Map<
       string,
@@ -545,6 +557,8 @@ export const mapPoliciesToCustomers = (policies: unknown, normalizedId: string) 
       const policyLabel = buildPolicyLabel(policy);
       const policyId = pickString(policy, ["fullPolicyID", "fullPolicyId", "policyId", "PolicyId", "policyID"]);
       const discountLabel = extractSpecialDiscountLabel(policy);
+      const issued = new Date(pickString(policy, ["issueDate", "IssueDate"]));
+      const when = Number.isNaN(issued.getTime()) ? "" : `${String(issued.getMonth() + 1).padStart(2, "0")}/${issued.getFullYear()}`;
 
       const personEntries: Array<Record<string, unknown>> = [];
       POLICY_PERSON_ARRAY_KEYS.forEach((key) => {
@@ -567,6 +581,10 @@ export const mapPoliciesToCustomers = (policies: unknown, normalizedId: string) 
           entry.personId || entry.PersonId || entry.personID || entry.PersonID || entry.id || entry.ID
         );
         if (!personId) return;
+        const lastSeen = lastPolicyById[personId];
+        if (!lastSeen || score >= lastSeen.score) {
+          lastPolicyById[personId] = { score, when, discountPercent: extractSpecialDiscountPercent(discountLabel) };
+        }
         const riders = entry.riders || entry.Riders;
         const status = hasPriorConditionFromRiders(riders);
         const existing = latestByPersonId.get(personId);
@@ -626,7 +644,15 @@ export const mapPoliciesToCustomers = (policies: unknown, normalizedId: string) 
     new Map(additionalCustomers.map((item) => [String(item.personId), item])).values()
   );
 
-  return { primaryCustomer, additionalCustomers: uniqueAdditional, priorConditionById, specialDiscountById };
+  return {
+    primaryCustomer,
+    additionalCustomers: uniqueAdditional,
+    priorConditionById,
+    specialDiscountById,
+    lastPolicyById: Object.fromEntries(
+      Object.entries(lastPolicyById).map(([pid, v]) => [pid, { when: v.when, discountPercent: v.discountPercent }]),
+    ) as Record<string, LastPolicyInfo>,
+  };
 };
 
 export const getQueryParam = (params: URLSearchParams, keys: string[]) => {
@@ -846,6 +872,8 @@ export type TravelerHistory = {
   additional: AdditionalCustomer[];
   priorConditionById: Record<string, PriorConditionInfo>;
   specialDiscountById: Record<string, SpecialDiscountInfo>;
+  /** The newest policy of each insured: its month and special discount (if any) */
+  lastPolicyById: Record<string, LastPolicyInfo>;
 };
 
 /**
@@ -866,6 +894,7 @@ export const fetchTravelerHistory = async (rawId: string, signal?: AbortSignal):
     }),
     priorConditionById: history.priorConditionById,
     specialDiscountById: history.specialDiscountById,
+    lastPolicyById: history.lastPolicyById,
   };
 };
 

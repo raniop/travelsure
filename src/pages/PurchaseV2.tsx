@@ -27,6 +27,7 @@ import {
   type CustomerForm,
   type PriorConditionInfo,
   type SpecialDiscountInfo,
+  type LastPolicyInfo,
   type PersonLookupResult,
   type TravelerHistory,
 } from "@/lib/purchase/harel";
@@ -196,6 +197,89 @@ const PartnerBadges = ({
         </button>
       )}
     </span>
+  );
+};
+
+/**
+ * Inside the "שמחים לראות אותך שוב" box (partner links): what the newest policy had - its special
+ * discount (and a one-click switch to it when today's link gives another one) and whether it had
+ * pre-existing condition cover. Rani 2026-12-09: "איזה הנחה היה לו בפעם האחרונה … ומציע לי לעבור
+ * להנחה הנכונה" + "אם בפעם אחרונה עשינו החמרה או בריא".
+ */
+const LastTime = ({
+  last,
+  prior,
+  loading,
+  resolving,
+  currentAff,
+  onSwitchAff,
+}: {
+  last?: LastPolicyInfo;
+  prior?: PriorConditionInfo;
+  /** The policy history is still on its way */
+  loading: boolean;
+  resolving: boolean;
+  currentAff: string;
+  onSwitchAff: (aff: string) => void;
+}) => {
+  if (loading)
+    return (
+      <p className="m-0 mt-2 flex items-center gap-1.5 text-[14px] font-semibold text-[#2B6A43]">
+        <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
+        בודקים מה היה בפעם הקודמת…
+      </p>
+    );
+  if (!last && !prior) return null;
+  const lastPercent = last?.discountPercent || "";
+  const currentPercent = SPECIAL_DISCOUNT_AFF_TO_PERCENT[currentAff] || "";
+  const switchTo = lastPercent && currentPercent && lastPercent !== currentPercent ? SPECIAL_DISCOUNT_SWITCH_LINKS[lastPercent] : undefined;
+  const chip = "inline-flex min-h-[30px] items-center rounded-full border px-3 text-[14px] font-bold";
+  const priorChip =
+    !prior ? null : prior.status === "yes" ? (
+      <span className={`${chip} border-[#F3B6B0] bg-[#FDECEA] text-[#8A1C12]`}>עם החמרה למחלה קיימת</span>
+    ) : prior.status === "no" ? (
+      <span className={`${chip} border-[#B7E4C7] bg-white text-[#0B5E2E]`}>בריא · בלי החמרה</span>
+    ) : (
+      <span className={`${chip} border-[#D5DAE3] bg-white text-[#46557A]`}>
+        {resolving ? (
+          <>
+            <Loader2 aria-hidden="true" className="ml-1.5 h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+            בודקים החמרה…
+          </>
+        ) : (
+          "החמרה: אין נתון"
+        )}
+      </span>
+    );
+  return (
+    <div className="mt-3 flex flex-col gap-2 border-t border-[#BFE6CD] pt-3">
+      <p className="m-0 text-[13px] font-bold tracking-[0.02em] text-[#46557A]">
+        בפעם הקודמת{last?.when ? ` · ${last.when}` : ""}
+      </p>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {last &&
+          (lastPercent ? (
+            <span className={`${chip} border-[#C9D3EA] bg-[#E6ECFA] text-[#000144]`}>הנחה {lastPercent}%</span>
+          ) : (
+            <span className={`${chip} border-[#D5DAE3] bg-white text-[#46557A]`}>בלי הנחה מיוחדת</span>
+          ))}
+        {priorChip}
+      </div>
+      {switchTo ? (
+        <button
+          type="button"
+          onClick={() => onSwitchAff(switchTo.aff)}
+          className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 self-start rounded-full border-0 bg-[#000144] px-5 font-[inherit] text-[15px] font-bold text-white hover:bg-[#1A1F5C] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#000144]"
+        >
+          לעבור להנחה {switchTo.label}, כמו בפעם הקודמת
+        </button>
+      ) : lastPercent && lastPercent === currentPercent ? (
+        <p className="m-0 flex items-center gap-1.5 text-[14px] font-semibold text-[#2B6A43]">
+          <Check aria-hidden="true" className="h-4 w-4" strokeWidth={3} />
+          ההנחה עכשיו כמו בפעם הקודמת
+        </p>
+      ) : null}
+    </div>
   );
 };
 
@@ -401,17 +485,26 @@ const PurchaseV2 = () => {
     return () => controller.abort();
   }, [aff]);
   const [priorById, setPriorById] = useState<Record<string, PriorConditionInfo>>({});
-  const [discountById, setDiscountById] = useState<Record<string, SpecialDiscountInfo>>({});
+  // The current form's "newest policy WITH a special discount" - still kept up to date, no longer shown here
+  const [, setDiscountById] = useState<Record<string, SpecialDiscountInfo>>({});
+  const [lastById, setLastById] = useState<Record<string, LastPolicyInfo>>({});
   const switchAff = (next: string) => {
     setAff(next);
     const url = new URL(window.location.href);
     url.searchParams.set("aff", next);
     window.history.replaceState(null, "", url.toString());
   };
+  // The discount chip follows the newest policy (as the greeting does), and only on the main traveler:
+  // the discount belongs to the purchase, not to each companion. The pre-existing condition chip is per traveler.
+  const lastDiscount = (key: string): SpecialDiscountInfo | undefined => {
+    const pct = key === primary?.key ? lastById[key]?.discountPercent : "";
+    return pct ? { discountLabel: `אופיר מיוחד ${pct}%`, policyLabel: "" } : undefined;
+  };
   const badges = (key: string) =>
     showPartnerInfo ? (
-      <PartnerBadges prior={priorById[key]} discount={discountById[key]} currentAff={aff} onSwitchAff={switchAff} resolving={priorResolving} />
+      <PartnerBadges prior={priorById[key]} discount={lastDiscount(key)} currentAff={aff} onSwitchAff={switchAff} resolving={priorResolving} />
     ) : null;
+
 
   // Main traveler
   const [id, setId] = useState("");
@@ -445,6 +538,8 @@ const PurchaseV2 = () => {
 
   const [travelerErrors, setTravelerErrors] = useState<Record<string, string[]>>({});
   const [redirecting, setRedirecting] = useState(false);
+  // Harel opens in a new tab (Rani 2026-12-09 "שאני עושה המשך בהראל אני רוצה שיפתח בחדש"); this page stays as it was
+  const [harelUrl, setHarelUrl] = useState("");
 
   const companions = [...familyOptions.filter((t) => familySelected.has(t.key)), ...extra];
   const travelers = primary ? [primary, ...companions] : [];
@@ -475,6 +570,7 @@ const PurchaseV2 = () => {
     if (!history) return;
     setPriorById(history.priorConditionById);
     setDiscountById(history.specialDiscountById);
+    setLastById(history.lastPolicyById || {});
     setFamilyOptions(
       history.additional
         .map(fromAdditional)
@@ -523,6 +619,7 @@ const PurchaseV2 = () => {
     setTravelerErrors({});
     setPriorById({});
     setDiscountById({});
+    setLastById({});
     setPriorResolving(false);
 
     const historyPromise = fetchTravelerHistory(normalized).catch(() => null);
@@ -655,8 +752,18 @@ const PurchaseV2 = () => {
       returnUrl: getQueryParam(params, ["return", "Return"]),
       customers: travelers.map((t) => t.data),
     });
-    window.location.assign(url);
+    // Opened inside the click, so the browser lets it through; if it was blocked anyway, go there in this tab
+    const tab = window.open(url, "_blank");
+    if (!tab) {
+      window.location.assign(url);
+      return;
+    }
+    setRedirecting(false);
+    setHarelUrl(url);
   };
+  useEffect(() => {
+    if (step !== 3) setHarelUrl("");
+  }, [step]);
 
   const tripDates = fromDate && toDate ? `יציאה ${isoToDDMMYYYY(fromDate)} · חזרה ${isoToDDMMYYYY(toDate)}` : "";
 
@@ -826,7 +933,7 @@ const PurchaseV2 = () => {
                 {primary?.source === "crm" && (
                   <div
                     role="status"
-                    className="flex items-center gap-4 rounded-[20px] border-2 border-[#BFE6CD] bg-[#EEF9F2] p-4 animate-in fade-in slide-in-from-top-2 duration-500 motion-reduce:animate-none"
+                    className={`flex ${showPartnerInfo ? "items-start" : "items-center"} gap-4 rounded-[20px] border-2 border-[#BFE6CD] bg-[#EEF9F2] p-4 animate-in fade-in slide-in-from-top-2 duration-500 motion-reduce:animate-none`}
                   >
                     <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#00A247] text-white">
                       <Check aria-hidden="true" className="h-7 w-7" strokeWidth={3} />
@@ -842,6 +949,16 @@ const PurchaseV2 = () => {
                             ? `הפרטים שלך כבר אצלנו, וגם של ${familyOptions.length === 1 ? "מי שנסע/ה איתך" : `${familyOptions.length} מבני המשפחה שנסעו איתך`}.`
                             : "הפרטים שלך כבר אצלנו, אז אין צורך למלא אותם שוב."}
                       </p>
+                      {showPartnerInfo && (
+                        <LastTime
+                          last={lastById[primary.key]}
+                          prior={priorById[primary.key]}
+                          loading={familyLoading}
+                          resolving={priorResolving}
+                          currentAff={aff}
+                          onSwitchAff={switchAff}
+                        />
+                      )}
                     </div>
                   </div>
                 )}
@@ -896,7 +1013,6 @@ const PurchaseV2 = () => {
                         </div>
                       ))}
                     </dl>
-                    {badges(primary.key)}
                     <button
                       type="button"
                       className={linkBtn}
@@ -1099,6 +1215,14 @@ const PurchaseV2 = () => {
               <span>להמשך הרכישה בהראל</span>
               {!redirecting && <ArrowIcon size={20} />}
             </button>
+            {harelUrl && (
+              <p role="status" className="m-0 rounded-[16px] bg-[#EEF9F2] px-4 py-3 text-[15px] font-semibold text-[#2B6A43]">
+                הראל נפתח בלשונית חדשה. לא נפתח?{" "}
+                <a href={harelUrl} target="_blank" rel="noopener" className="font-bold text-[#000144] underline">
+                  לחצו כאן
+                </a>
+              </p>
+            )}
             <p className="m-0 flex items-center gap-2 text-[14px] font-semibold text-[#46557A]">
               <ShieldCheck aria-hidden="true" className="h-5 w-5 shrink-0 text-[#008C3D]" />
               פוליסה של הראל · מוקד 24/7 בעברית
