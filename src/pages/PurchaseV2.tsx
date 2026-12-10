@@ -1,4 +1,3 @@
-import { DateField } from "@/components/DateField";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Check, Loader2, Plus, ShieldCheck, UserRound, X } from "lucide-react";
@@ -39,11 +38,12 @@ import {
  * are shown in full; the customer only types what's missing.
  */
 
-type Step = 1 | 2 | 3;
+type Step = 1 | 2;
 type Source = "crm" | "manual";
 type Traveler = { key: string; source: Source; data: CustomerForm };
 
-const STEPS = ["נוסעים", "תאריכים", "סיכום"];
+// Rani 2026-12-10: no dates step - Harel asks for the dates anyway and cannot skip them ("סתם כפילות של מסך")
+const STEPS = ["נוסעים", "סיכום"];
 const DEFAULT_AFF = "709";
 
 const EMPTY: CustomerForm = {
@@ -104,15 +104,6 @@ const factsOf = (c: CustomerForm) =>
 /** The pick list stays short: ID + birth date only (phone / mail show once the person is ticked). */
 const pickFactsOf = (c: CustomerForm) =>
   [c.id ? `ת״ז ${showId(c.id)}` : "", formatBirthDate(c.birthDate) ? `תאריך לידה ${formatBirthDate(c.birthDate)}` : ""].filter(Boolean);
-
-/** Days of the trip, both ends counted (10/12 → 12/12 = 3), from ISO yyyy-mm-dd. */
-const tripDaysOf = (from: string, to: string) => {
-  const a = /^(\d{4})-(\d{2})-(\d{2})$/.exec(from || ""), b = /^(\d{4})-(\d{2})-(\d{2})$/.exec(to || "");
-  if (!a || !b) return 0;
-  const d = Math.round((Date.UTC(+b[1], +b[2] - 1, +b[3]) - Date.UTC(+a[1], +a[2] - 1, +a[3])) / 86400000) + 1;
-  return d > 0 ? d : 0;
-};
-const daysText = (n: number) => (n === 1 ? "יום אחד" : `${n} ימים`);
 
 const normalizeName = (s: string) => s.replace(/["'׳״`\-\s]/g, "").toLowerCase();
 /** Family = same last name (Hebrew or English) as the main traveler; past co-travelers are left out. */
@@ -545,11 +536,9 @@ const PurchaseV2 = () => {
   // Rani 2026-12-10 "זה גורם לגלול המון למטה ... לשאול פשוט יש עוד נוסעים ואז לפתוח את הרשימה": the family list opens only after "כן"
   const [companionsOpen, setCompanionsOpen] = useState(false);
 
-  // Dates (prefilled from the homepage card)
-  const [fromDate, setFromDate] = useState(queryDateToIso(getQueryParam(params, ["from", "From", "start", "startDate"])));
-  const [toDate, setToDate] = useState(queryDateToIso(getQueryParam(params, ["to", "To", "end", "endDate"])));
-  const [dateError, setDateError] = useState("");
-  const today = new Date().toISOString().slice(0, 10);
+  // Dates: no screen of ours any more; dates from the homepage card are still handed to Harel as they are
+  const fromDate = queryDateToIso(getQueryParam(params, ["from", "From", "start", "startDate"]));
+  const toDate = queryDateToIso(getQueryParam(params, ["to", "To", "end", "endDate"]));
 
   const [travelerErrors, setTravelerErrors] = useState<Record<string, string[]>>({});
   const [redirecting, setRedirecting] = useState(false);
@@ -744,23 +733,11 @@ const PurchaseV2 = () => {
     return Object.keys(errors).length === 0;
   };
 
-  const goToDates = () => {
+  const goToSummary = () => {
     if (!validateTravelers()) return;
     setStep(2);
   };
 
-  const submitDates = () => {
-    if (!fromDate || !toDate) {
-      setDateError("בחרו תאריך יציאה ותאריך חזרה");
-      return;
-    }
-    if (toDate < fromDate) {
-      setDateError("תאריך החזרה צריך להיות אחרי היציאה");
-      return;
-    }
-    setDateError("");
-    setStep(3);
-  };
 
   const goToHarel = () => {
     if (!validateTravelers()) {
@@ -770,8 +747,8 @@ const PurchaseV2 = () => {
     setRedirecting(true);
     const url = buildHarelUrl({
       aid: aff,
-      from: isoToDDMMYYYY(fromDate),
-      to: isoToDDMMYYYY(toDate),
+      from: fromDate && toDate ? isoToDDMMYYYY(fromDate) : undefined,
+      to: fromDate && toDate ? isoToDDMMYYYY(toDate) : undefined,
       docket: getQueryParam(params, ["docket", "Docket"]) || "0",
       returnUrl: getQueryParam(params, ["return", "Return"]),
       customers: travelers.map((t) => t.data),
@@ -786,11 +763,8 @@ const PurchaseV2 = () => {
     setHarelUrl(url);
   };
   useEffect(() => {
-    if (step !== 3) setHarelUrl("");
+    if (step !== 2) setHarelUrl("");
   }, [step]);
-
-  const tripDays = tripDaysOf(fromDate, toDate);
-  const tripDates = fromDate && toDate ? `יציאה ${isoToDDMMYYYY(fromDate)} · חזרה ${isoToDDMMYYYY(toDate)}${tripDays ? ` · ${daysText(tripDays)}` : ""}` : "";
 
   const errorsFor = (key: string) =>
     travelerErrors[key]?.length ? (
@@ -863,7 +837,7 @@ const PurchaseV2 = () => {
   return (
     <AgencyPage
       title="רכישת ביטוח נסיעות"
-      subtitle="שלושה צעדים קצרים, והפוליסה אצלכם"
+      subtitle="שני צעדים קצרים, והפוליסה אצלכם"
       surface="gray"
       minimalHeader={isPartnerLink}
       partnerName={shatapName}
@@ -886,7 +860,7 @@ const PurchaseV2 = () => {
       }
     >
       <div className="mx-auto flex max-w-[600px] flex-col gap-5 px-4 py-8 md:py-12">
-        <ol aria-label="שלבי הרכישה" className="m-0 grid list-none grid-cols-3 gap-2 p-0 md:flex md:flex-wrap">
+        <ol aria-label="שלבי הרכישה" className="m-0 grid list-none grid-cols-2 gap-2 p-0 md:flex md:flex-wrap">
           {STEPS.map((label, i) => {
             const n = (i + 1) as Step;
             const done = n < step;
@@ -1093,7 +1067,7 @@ const PurchaseV2 = () => {
                         <Plus aria-hidden="true" className="h-5 w-5" />
                         כן, יש עוד נוסעים
                       </button>
-                      <button type="button" onClick={goToDates} className={btnPrimary}>
+                      <button type="button" onClick={goToSummary} className={btnPrimary}>
                         <span>לא, רק אני</span>
                         <ArrowIcon size={20} />
                       </button>
@@ -1185,7 +1159,7 @@ const PurchaseV2 = () => {
             )}
 
             {primary && showCompanions && (
-              <button type="button" onClick={goToDates} className={btnPrimary}>
+              <button type="button" onClick={goToSummary} className={btnPrimary}>
                 <span>{travelers.length === 1 ? "רק אני נוסע/ת, המשך" : `המשך עם ${travelers.length} נוסעים`}</span>
                 <ArrowIcon size={20} />
               </button>
@@ -1193,72 +1167,12 @@ const PurchaseV2 = () => {
           </>
         )}
 
-        {/* Step 2 — dates */}
+        {/* Step 2 — summary + hand-off */}
         {step === 2 && (
-          <section className={card} aria-labelledby="pv-dates-title">
-            <div className="flex flex-col gap-2">
-              <h2 id="pv-dates-title" className={h2}>מתי טסים?</h2>
-              <p className={lead}>תאריכי היציאה והחזרה לישראל.</p>
-            </div>
-            <form
-              noValidate
-              onSubmit={(e) => {
-                e.preventDefault();
-                submitDates();
-              }}
-              className="flex flex-col gap-4"
-            >
-              <div className="grid grid-cols-2 gap-3">
-                {(
-                  [
-                    ["pv-from", "יציאה", fromDate, setFromDate, today],
-                    ["pv-to", "חזרה", toDate, setToDate, fromDate || today],
-                  ] as const
-                ).map(([fid, label, value, setValue, min]) => (
-                  <div key={fid} className="flex flex-col gap-1.5">
-                    <label htmlFor={fid} className={agencyLabel}>{label}</label>
-                    <DateField
-                      wrapperClassName="min-w-0"
-                      id={fid}
-                      next={fid === "pv-from" ? "pv-to" : undefined}
-                      min={min}
-                      value={value}
-                      onChange={(val) => {
-                        setValue(val);
-                        setDateError("");
-                      }}
-                      className={`${agencyField} min-w-0 appearance-none !px-3 !text-[15px] md:!text-[17px] ${dateError ? "!border-[#B42318]" : ""}`}
-                    />
-                  </div>
-                ))}
-              </div>
-              {dateError && <p role="alert" className={`${errorText} -mt-2`}>{dateError}</p>}
-              {!dateError && tripDays > 0 && (
-                <p aria-live="polite" className="-mt-1 m-0 self-start rounded-full bg-[#E8F7EE] px-4 py-1.5 text-[16px] font-bold text-[#00692E]">
-                  {daysText(tripDays)} בחו״ל
-                </p>
-              )}
-              <button type="submit" className={btnPrimary}>
-                <span>המשך לסיכום</span>
-                <ArrowIcon size={20} />
-              </button>
-            </form>
-          </section>
-        )}
-
-        {/* Step 3 — summary + hand-off */}
-        {step === 3 && (
           <section className={card} aria-labelledby="pv-summary-title">
             <div className="flex flex-col gap-2">
               <h2 id="pv-summary-title" className={h2}>הכול מוכן</h2>
-              <p className={lead}>בשלב הבא נעביר אתכם לאתר של הראל לבחירת הכיסוי ולתשלום. כל הפרטים כבר יהיו שם.</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[20px] bg-[#F3F5F8] p-4">
-              <div className="flex flex-1 flex-col gap-1">
-                <span className="text-[13px] font-semibold text-[#46557A]">הנסיעה</span>
-                <span className="text-[18px] font-bold">{tripDates}</span>
-              </div>
-              <button type="button" onClick={() => setStep(2)} className={linkBtn}>שינוי</button>
+              <p className={lead}>בשלב הבא נעביר אתכם לאתר של הראל. שם בוחרים את תאריכי הנסיעה ואת הכיסוי, ומשלמים. פרטי הנוסעים כבר יהיו שם.</p>
             </div>
             <div className="flex flex-col gap-2">
               <span className="text-[13px] font-semibold text-[#46557A]">{travelers.length === 1 ? "נוסע אחד" : `${travelers.length} נוסעים`}</span>
@@ -1299,7 +1213,7 @@ const PurchaseV2 = () => {
         )}
 
         {step > 1 && (
-          <button type="button" onClick={() => setStep((s) => (s - 1) as Step)} className={`${btnGhost} self-start`}>
+          <button type="button" onClick={() => setStep(1)} className={`${btnGhost} self-start`}>
             חזרה
           </button>
         )}
