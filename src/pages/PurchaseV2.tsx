@@ -171,10 +171,11 @@ const Facts = ({ facts }: { facts: string[] }) => (
 
 /* ---------- partner-link badges (same info the current form shows for GetByIdU partners) ---------- */
 
+// Rani 2026-12-10 "תסדר גם את התגיות שיהיה יותר נקי": short tags in the words of the greeting box
 const PRIOR_TEXT: Record<PriorConditionInfo["status"], string> = {
-  yes: "החמרה למחלה קיימת: כן",
-  no: "החמרה למחלה קיימת: לא",
-  unknown: "החמרה למחלה קיימת: אין נתון",
+  yes: "עם החמרה",
+  no: "בריא · בלי החמרה",
+  unknown: "החמרה: אין נתון",
 };
 const PRIOR_STYLE: Record<PriorConditionInfo["status"], string> = {
   yes: "border-[#F3B6B0] bg-[#FDECEA] text-[#8A1C12]",
@@ -200,32 +201,34 @@ const PartnerBadges = ({
   const currentPercent = SPECIAL_DISCOUNT_AFF_TO_PERCENT[currentAff] || "";
   const switchTo = lastPercent && currentPercent && lastPercent !== currentPercent ? SPECIAL_DISCOUNT_SWITCH_LINKS[lastPercent] : undefined;
   if (!prior && !discount) return null;
+  const tag = "inline-flex min-h-[28px] items-center gap-1.5 rounded-full border px-2.5 text-[13px] font-bold";
   return (
-    <span className="flex flex-wrap items-center gap-1.5">
+    <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+      <span className="me-0.5 text-[13px] font-semibold text-[#46557A]">בפעם הקודמת:</span>
+      {discount?.discountLabel && (
+        <span className={`${tag} border-[#C9D3EA] bg-[#E6ECFA] text-[#000144]`}>
+          {lastPercent ? `הנחה ${lastPercent}%` : discount.discountLabel}
+        </span>
+      )}
       {prior && (
-        <span className={`inline-flex min-h-[28px] items-center gap-1.5 rounded-full border px-2.5 text-[13px] font-bold ${PRIOR_STYLE[prior.status]}`}>
+        <span className={`${tag} ${PRIOR_STYLE[prior.status]}`}>
           {prior.status === "unknown" && resolving ? (
             <>
-              <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
-              החמרה למחלה קיימת: בודקים…
+              <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+              בודקים החמרה…
             </>
           ) : (
             PRIOR_TEXT[prior.status]
           )}
         </span>
       )}
-      {discount?.discountLabel && (
-        <span className="inline-flex min-h-[28px] items-center rounded-full border border-[#C9D3EA] bg-[#E6ECFA] px-2.5 text-[13px] font-bold text-[#000144]">
-          הנחה אחרונה: {discount.discountLabel}
-        </span>
-      )}
       {switchTo && (
         <button
           type="button"
           onClick={() => onSwitchAff(switchTo.aff)}
-          className="inline-flex min-h-[32px] cursor-pointer items-center rounded-full border-2 border-[#000144] bg-white px-3 font-[inherit] text-[13px] font-bold text-[#000144] hover:bg-[#000144] hover:text-white"
+          className="ms-auto inline-flex min-h-[28px] cursor-pointer items-center gap-1 border-0 bg-transparent p-0 font-[inherit] text-[13px] font-bold text-[#000144] underline underline-offset-4 hover:text-[#00692E]"
         >
-          מעבר ישיר להנחה {switchTo.label}
+          לעבור להנחה {switchTo.label}
         </button>
       )}
     </span>
@@ -1241,12 +1244,7 @@ const PurchaseV2 = () => {
                           ))}
                         </dl>
                       )}
-                      {hasLast && (
-                        <div className="flex flex-col gap-1.5 border-t border-[#E3E7EE] pt-3">
-                          <span className="text-[12px] font-semibold text-[#46557A]">בפעם הקודמת</span>
-                          {badges(t.key)}
-                        </div>
-                      )}
+                      {hasLast && <div className="border-t border-[#E3E7EE] pt-3">{badges(t.key)}</div>}
                     </li>
                   );
                 })}
