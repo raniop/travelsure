@@ -101,6 +101,19 @@ const factsOf = (c: CustomerForm) =>
     showEmail(c.email),
   ].filter(Boolean);
 
+/** The pick list stays short: ID + birth date only (phone / mail show once the person is ticked). */
+const pickFactsOf = (c: CustomerForm) =>
+  [c.id ? `ת״ז ${showId(c.id)}` : "", formatBirthDate(c.birthDate) ? `תאריך לידה ${formatBirthDate(c.birthDate)}` : ""].filter(Boolean);
+
+/** Days of the trip, both ends counted (10/12 → 12/12 = 3), from ISO yyyy-mm-dd. */
+const tripDaysOf = (from: string, to: string) => {
+  const a = /^(\d{4})-(\d{2})-(\d{2})$/.exec(from || ""), b = /^(\d{4})-(\d{2})-(\d{2})$/.exec(to || "");
+  if (!a || !b) return 0;
+  const d = Math.round((Date.UTC(+b[1], +b[2] - 1, +b[3]) - Date.UTC(+a[1], +a[2] - 1, +a[3])) / 86400000) + 1;
+  return d > 0 ? d : 0;
+};
+const daysText = (n: number) => (n === 1 ? "יום אחד" : `${n} ימים`);
+
 const normalizeName = (s: string) => s.replace(/["'׳״`\-\s]/g, "").toLowerCase();
 /** Family = same last name (Hebrew or English) as the main traveler; past co-travelers are left out. */
 const isSameFamily = (primary: CustomerForm, other: CustomerForm) =>
@@ -529,6 +542,8 @@ const PurchaseV2 = () => {
   const [addingId, setAddingId] = useState<string | null>(null);
   const [addChecking, setAddChecking] = useState(false);
   const [addError, setAddError] = useState("");
+  // Rani 2026-12-10 "זה גורם לגלול המון למטה ... לשאול פשוט יש עוד נוסעים ואז לפתוח את הרשימה": the family list opens only after "כן"
+  const [companionsOpen, setCompanionsOpen] = useState(false);
 
   // Dates (prefilled from the homepage card)
   const [fromDate, setFromDate] = useState(queryDateToIso(getQueryParam(params, ["from", "From", "start", "startDate"])));
@@ -543,6 +558,15 @@ const PurchaseV2 = () => {
 
   const companions = [...familyOptions.filter((t) => familySelected.has(t.key)), ...extra];
   const travelers = primary ? [primary, ...companions] : [];
+  const showCompanions = companionsOpen || companions.length > 0 || addingId !== null;
+  useEffect(() => {
+    setCompanionsOpen(false);
+  }, [primary?.key]);
+  const familyPreview = (() => {
+    const names = familyOptions.map((t) => t.data.firstNameHe || t.data.firstNameEn || displayName(t.data));
+    if (names.length <= 3) return names.join(", ");
+    return `${names.slice(0, 3).join(", ")} ועוד ${names.length - 3}`;
+  })();
 
   /** Merge an edit into a traveler; a cleared contact field on CRM data falls back to the CRM value. */
   const patchData = (t: Traveler, patch: Partial<CustomerForm>): Traveler => {
@@ -765,7 +789,8 @@ const PurchaseV2 = () => {
     if (step !== 3) setHarelUrl("");
   }, [step]);
 
-  const tripDates = fromDate && toDate ? `יציאה ${isoToDDMMYYYY(fromDate)} · חזרה ${isoToDDMMYYYY(toDate)}` : "";
+  const tripDays = tripDaysOf(fromDate, toDate);
+  const tripDates = fromDate && toDate ? `יציאה ${isoToDDMMYYYY(fromDate)} · חזרה ${isoToDDMMYYYY(toDate)}${tripDays ? ` · ${daysText(tripDays)}` : ""}` : "";
 
   const errorsFor = (key: string) =>
     travelerErrors[key]?.length ? (
@@ -1040,6 +1065,42 @@ const PurchaseV2 = () => {
 
             {primary && (
               <section className={card} aria-labelledby="pv-family-title">
+                {!showCompanions ? (
+                  <>
+                    <div className="flex flex-col gap-2">
+                      <h2 id="pv-family-title" className="m-0 text-[22px] font-black md:text-[26px]">נוסעים איתך עוד אנשים?</h2>
+                      {familyOptions.length > 0 && (
+                        <p className={lead}>
+                          {familyOptions.length === 1 ? "מצאנו בן משפחה אחד שנסע איתך" : `מצאנו ${familyOptions.length} בני משפחה שנסעו איתך`}: {familyPreview}.
+                        </p>
+                      )}
+                    </div>
+                    {familyLoading && (
+                      <p role="status" className="m-0 flex items-center gap-2 text-[15px] font-semibold text-[#46557A]">
+                        <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                        מחפשים בני משפחה מהפוליסות הקודמות…
+                      </p>
+                    )}
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCompanionsOpen(true);
+                          if (familyOptions.length === 0 && !familyLoading) setAddingId("");
+                        }}
+                        className={`${btnGhost} min-h-[56px] text-[18px]`}
+                      >
+                        <Plus aria-hidden="true" className="h-5 w-5" />
+                        כן, יש עוד נוסעים
+                      </button>
+                      <button type="button" onClick={goToDates} className={btnPrimary}>
+                        <span>לא, רק אני</span>
+                        <ArrowIcon size={20} />
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                <>
                 <div className="flex flex-col gap-2">
                   <h2 id="pv-family-title" className="m-0 text-[22px] font-black md:text-[26px]">מי נוסע איתך?</h2>
                   <p className={lead}>
@@ -1067,7 +1128,7 @@ const PurchaseV2 = () => {
                         <span className="inline-flex h-7 w-7 shrink-0 rounded-full border-2 border-[#D5DAE3]" />
                         <span className="flex min-w-0 flex-col">
                           <span className="text-[17px] font-bold text-[#000144]">{displayName(t.data)}</span>
-                          <Facts facts={factsOf(t.data)} />
+                          <Facts facts={pickFactsOf(t.data)} />
                           {badges(t.key)}
                         </span>
                       </button>
@@ -1118,10 +1179,12 @@ const PurchaseV2 = () => {
                     {addError && <p role="alert" className={errorText}>{addError}</p>}
                   </div>
                 )}
+                </>
+                )}
               </section>
             )}
 
-            {primary && (
+            {primary && showCompanions && (
               <button type="button" onClick={goToDates} className={btnPrimary}>
                 <span>{travelers.length === 1 ? "רק אני נוסע/ת, המשך" : `המשך עם ${travelers.length} נוסעים`}</span>
                 <ArrowIcon size={20} />
@@ -1170,6 +1233,11 @@ const PurchaseV2 = () => {
                 ))}
               </div>
               {dateError && <p role="alert" className={`${errorText} -mt-2`}>{dateError}</p>}
+              {!dateError && tripDays > 0 && (
+                <p aria-live="polite" className="-mt-1 m-0 self-start rounded-full bg-[#E8F7EE] px-4 py-1.5 text-[16px] font-bold text-[#00692E]">
+                  {daysText(tripDays)} בחו״ל
+                </p>
+              )}
               <button type="submit" className={btnPrimary}>
                 <span>המשך לסיכום</span>
                 <ArrowIcon size={20} />
