@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Check, Loader2, Plus, ShieldCheck, UserRound, X } from "lucide-react";
 import AgencyPage from "@/components/AgencyPage";
@@ -100,6 +100,34 @@ const factsOf = (c: CustomerForm) =>
     showPhone(c.phone),
     showEmail(c.email),
   ].filter(Boolean);
+
+/* Rani 2026-12-10 "אנחנו חייבים שמות באנגלית ... חשוב להציג את השם באנגלית": Harel needs the passport (English) name,
+   so every name on this page is the English one, and a missing one says so (the form below asks for it). */
+const enName = (c: CustomerForm) => `${c.firstNameEn} ${c.lastNameEn}`.trim();
+const hasFullEn = (c: CustomerForm) => Boolean(c.firstNameEn.trim() && c.lastNameEn.trim());
+const nameText = (c: CustomerForm) => (hasFullEn(c) ? enName(c) : displayName(c));
+const TravName = ({ c, className = "" }: { c: CustomerForm; className?: string }) =>
+  hasFullEn(c) ? (
+    <span dir="ltr" className={`${className} self-start truncate uppercase`}>{enName(c)}</span>
+  ) : (
+    <span className={`${className} flex flex-wrap items-center gap-x-2 gap-y-1`}>
+      <span>{displayName(c)}</span>
+      <span className="rounded-full bg-[#FFF1E5] px-2.5 py-0.5 text-[13px] font-bold text-[#9A3412]">חסר שם באנגלית</span>
+    </span>
+  );
+
+/** Summary card: the same label / value layout as "הפרטים שלך"; missing contact fields are left out (children). */
+const summaryFactsOf = (c: CustomerForm): [string, string][] =>
+  (
+    [
+      ["ת״ז", c.id ? showId(c.id) : ""],
+      ["תאריך לידה", formatBirthDate(c.birthDate)],
+      ["טלפון", showPhone(c.phone)],
+      ["מייל", showEmail(c.email)],
+    ] as [string, string][]
+  ).filter(([, v]) => Boolean(v));
+const initialsOf = (c: CustomerForm) =>
+  hasFullEn(c) ? `${c.firstNameEn.trim()[0]}${c.lastNameEn.trim()[0]}`.toUpperCase() : "";
 
 /** The pick list stays short: ID + birth date only (phone / mail show once the person is ticked). */
 const pickFactsOf = (c: CustomerForm) =>
@@ -552,7 +580,7 @@ const PurchaseV2 = () => {
     setCompanionsOpen(false);
   }, [primary?.key]);
   const familyPreview = (() => {
-    const names = familyOptions.map((t) => t.data.firstNameHe || t.data.firstNameEn || displayName(t.data));
+    const names = familyOptions.map((t) => t.data.firstNameEn.trim().toUpperCase() || t.data.firstNameHe || displayName(t.data));
     if (names.length <= 3) return names.join(", ");
     return `${names.slice(0, 3).join(", ")} ועוד ${names.length - 3}`;
   })();
@@ -778,8 +806,7 @@ const PurchaseV2 = () => {
   const companionRow = (t: Traveler, removable: boolean) => {
     const editing = Boolean(editContact[t.key]);
     const fields = withContact(fieldPlan.current[t.key] || [], editing);
-    const name =
-      t.source === "crm" ? displayName(t.data) : `${t.data.firstNameEn} ${t.data.lastNameEn}`.trim() || "נוסע/ת נוסף/ת";
+    const name = t.source === "crm" ? nameText(t.data) : enName(t.data) || "נוסע/ת נוסף/ת";
     return (
       <div key={t.key} className="flex flex-col gap-3 rounded-[18px] border-2 border-[#000144] bg-[#F3F5F8] p-3 ps-4">
         <div className="flex items-center gap-3">
@@ -787,7 +814,7 @@ const PurchaseV2 = () => {
             <Check aria-hidden="true" className="h-4 w-4" strokeWidth={3} />
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-[17px] font-bold">{name}</span>
+            {t.source === "crm" || enName(t.data) ? <TravName c={t.data} className="text-[17px] font-bold" /> : <span className="text-[17px] font-bold">{name}</span>}
             <Facts facts={factsOf(t.data)} />
             {badges(t.key)}
           </span>
@@ -1000,11 +1027,11 @@ const PurchaseV2 = () => {
                     <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-3 rounded-[20px] bg-[#F3F5F8] p-4 text-[16px]">
                       {(
                         [
-                          ["שם", displayName(primary.data)],
+                          ["שם באנגלית", <TravName key="n" c={primary.data} />],
                           ["תאריך לידה", formatBirthDate(primary.data.birthDate) || "—"],
                           ["טלפון", showPhone(primary.data.phone) || "—"],
                           ["מייל", showEmail(primary.data.email) || "—"],
-                        ] as const
+                        ] as [string, ReactNode][]
                       ).map(([k, v]) => (
                         <div key={k} className="flex min-w-0 flex-col">
                           <dt className="text-[13px] font-semibold text-[#46557A]">{k}</dt>
@@ -1101,7 +1128,7 @@ const PurchaseV2 = () => {
                       >
                         <span className="inline-flex h-7 w-7 shrink-0 rounded-full border-2 border-[#D5DAE3]" />
                         <span className="flex min-w-0 flex-col">
-                          <span className="text-[17px] font-bold text-[#000144]">{displayName(t.data)}</span>
+                          <TravName c={t.data} className="text-[17px] font-bold text-[#000144]" />
                           <Facts facts={pickFactsOf(t.data)} />
                           {badges(t.key)}
                         </span>
@@ -1174,23 +1201,56 @@ const PurchaseV2 = () => {
               <h2 id="pv-summary-title" className={h2}>הכול מוכן</h2>
               <p className={lead}>בשלב הבא נעביר אתכם לאתר של הראל. שם בוחרים את תאריכי הנסיעה ואת הכיסוי, ומשלמים. פרטי הנוסעים כבר יהיו שם.</p>
             </div>
-            <div className="flex flex-col gap-2">
-              <span className="text-[13px] font-semibold text-[#46557A]">{travelers.length === 1 ? "נוסע אחד" : `${travelers.length} נוסעים`}</span>
-              <ul className="m-0 flex list-none flex-col gap-2 p-0">
-                {travelers.map((t) => (
-                  <li key={t.key} className="flex min-h-[56px] items-center gap-3 rounded-[16px] border-2 border-[#E3E7EE] px-4 py-2">
-                    <UserRound aria-hidden="true" className="h-5 w-5 shrink-0 text-[#46557A]" />
-                    <span className="flex min-w-0 flex-col">
-                      <span className="text-[17px] font-bold">
-                        {t.source === "crm" ? displayName(t.data) : `${t.data.firstNameEn} ${t.data.lastNameEn}`.trim() || "נוסע/ת"}
-                      </span>
-                      <Facts facts={factsOf(t.data)} />
-                      {badges(t.key)}
-                    </span>
-                  </li>
-                ))}
+            {/* Rani 2026-12-10 "וגם פה תסדר את התצוגה יותר יפה": one tidy card per traveler - name, details grid, last time */}
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="m-0 text-[18px] font-extrabold">{travelers.length === 1 ? "נוסע אחד" : `${travelers.length} נוסעים`}</h3>
+                <button type="button" onClick={() => setStep(1)} className={`${linkBtn} !self-center`}>עריכת הנוסעים</button>
+              </div>
+              <ul className="m-0 flex list-none flex-col gap-3 p-0">
+                {travelers.map((t, i) => {
+                  const ini = initialsOf(t.data);
+                  const facts = summaryFactsOf(t.data);
+                  const hasLast = showPartnerInfo && Boolean(priorById[t.key] || lastDiscount(t.key));
+                  return (
+                    <li key={t.key} className="flex flex-col gap-3 rounded-[20px] border-2 border-[#E3E7EE] p-4">
+                      <div className="flex items-center gap-3">
+                        <span
+                          aria-hidden="true"
+                          dir="ltr"
+                          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#000144] text-[15px] font-black tracking-wide text-white"
+                        >
+                          {ini || <UserRound className="h-5 w-5" />}
+                        </span>
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          {t.source === "crm" || enName(t.data) ? (
+                            <TravName c={t.data} className="text-[19px] font-extrabold" />
+                          ) : (
+                            <span className="text-[19px] font-extrabold">נוסע/ת</span>
+                          )}
+                          <span className="text-[13px] font-semibold text-[#46557A]">{i === 0 ? "נוסע/ת ראשי/ת" : "נוסע/ת נוסף/ת"}</span>
+                        </span>
+                      </div>
+                      {facts.length > 0 && (
+                        <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-[14px] bg-[#F3F5F8] px-4 py-3 text-[15px]">
+                          {facts.map(([k, v]) => (
+                            <div key={k} className="flex min-w-0 flex-col">
+                              <dt className="text-[12px] font-semibold text-[#46557A]">{k}</dt>
+                              <dd className="m-0 truncate font-bold">{v}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      )}
+                      {hasLast && (
+                        <div className="flex flex-col gap-1.5 border-t border-[#E3E7EE] pt-3">
+                          <span className="text-[12px] font-semibold text-[#46557A]">בפעם הקודמת</span>
+                          {badges(t.key)}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
-              <button type="button" onClick={() => setStep(1)} className={linkBtn}>עריכת הנוסעים</button>
             </div>
             <button type="button" onClick={goToHarel} disabled={redirecting} className={btnPrimary}>
               {redirecting ? <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin" /> : null}
