@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Check, Loader2, Plus, ShieldCheck, UserRound, X } from "lucide-react";
+import { Check, Loader2, Plus, ShieldCheck, X } from "lucide-react";
 import AgencyPage from "@/components/AgencyPage";
 import { ArrowIcon, agencyField, agencyLabel } from "@/components/AgencyUi";
 import {
@@ -38,12 +38,9 @@ import {
  * are shown in full; the customer only types what's missing.
  */
 
-type Step = 1 | 2;
 type Source = "crm" | "manual";
 type Traveler = { key: string; source: Source; data: CustomerForm };
 
-// Rani 2026-12-10: no dates step - Harel asks for the dates anyway and cannot skip them ("סתם כפילות של מסך")
-const STEPS = ["נוסעים", "סיכום"];
 const DEFAULT_AFF = "709";
 
 const EMPTY: CustomerForm = {
@@ -115,19 +112,6 @@ const TravName = ({ c, className = "" }: { c: CustomerForm; className?: string }
       <span className="rounded-full bg-[#FFF1E5] px-2.5 py-0.5 text-[13px] font-bold text-[#9A3412]">חסר שם באנגלית</span>
     </span>
   );
-
-/** Summary card: the same label / value layout as "הפרטים שלך"; missing contact fields are left out (children). */
-const summaryFactsOf = (c: CustomerForm): [string, string][] =>
-  (
-    [
-      ["ת״ז", c.id ? showId(c.id) : ""],
-      ["תאריך לידה", formatBirthDate(c.birthDate)],
-      ["טלפון", showPhone(c.phone)],
-      ["מייל", showEmail(c.email)],
-    ] as [string, string][]
-  ).filter(([, v]) => Boolean(v));
-const initialsOf = (c: CustomerForm) =>
-  hasFullEn(c) ? `${c.firstNameEn.trim()[0]}${c.lastNameEn.trim()[0]}`.toUpperCase() : "";
 
 /** The pick list stays short: ID + birth date only (phone / mail show once the person is ticked). */
 const pickFactsOf = (c: CustomerForm) =>
@@ -498,7 +482,6 @@ const PurchaseV2 = () => {
   const location = useLocation();
   const params = useMemo(() => new URLSearchParams(location.search), [location.search]);
 
-  const [step, setStep] = useState<Step>(1);
 
   // Partner code (aid). Kept in state so the "switch discount" button applies instantly.
   const [aff, setAff] = useState(getQueryParam(params, ["aff", "shatapId", "id"]) || DEFAULT_AFF);
@@ -581,6 +564,7 @@ const PurchaseV2 = () => {
   const showCompanions = companionsOpen || companions.length > 0 || addingId !== null;
   useEffect(() => {
     setCompanionsOpen(false);
+    setHarelUrl("");
   }, [primary?.key]);
   const familyPreview = (() => {
     const names = familyOptions.map((t) => t.data.firstNameEn.trim().toUpperCase() || t.data.firstNameHe || displayName(t.data));
@@ -764,17 +748,11 @@ const PurchaseV2 = () => {
     return Object.keys(errors).length === 0;
   };
 
-  const goToSummary = () => {
-    if (!validateTravelers()) return;
-    setStep(2);
-  };
 
-
+  // Rani 2026-12-10 "למה בעצם צריך את שלב הסיכום לפני מעבר להראל? זה סתם עוד שלב": one page - travelers, then straight to Harel
+  // (the dates step went the same day: Harel asks for the dates anyway)
   const goToHarel = () => {
-    if (!validateTravelers()) {
-      setStep(1);
-      return;
-    }
+    if (!validateTravelers()) return;
     setRedirecting(true);
     const url = buildHarelUrl({
       aid: aff,
@@ -793,9 +771,6 @@ const PurchaseV2 = () => {
     setRedirecting(false);
     setHarelUrl(url);
   };
-  useEffect(() => {
-    if (step !== 2) setHarelUrl("");
-  }, [step]);
 
   const errorsFor = (key: string) =>
     travelerErrors[key]?.length ? (
@@ -867,7 +842,7 @@ const PurchaseV2 = () => {
   return (
     <AgencyPage
       title="רכישת ביטוח נסיעות"
-      subtitle="שני צעדים קצרים, והפוליסה אצלכם"
+      subtitle="מי נוסע, ומשם ישר להראל"
       surface="gray"
       minimalHeader={isPartnerLink}
       partnerName={shatapName}
@@ -890,31 +865,7 @@ const PurchaseV2 = () => {
       }
     >
       <div className="mx-auto flex max-w-[600px] flex-col gap-5 px-4 py-8 md:py-12">
-        <ol aria-label="שלבי הרכישה" className="m-0 grid list-none grid-cols-2 gap-2 p-0 md:flex md:flex-wrap">
-          {STEPS.map((label, i) => {
-            const n = (i + 1) as Step;
-            const done = n < step;
-            const active = n === step;
-            return (
-              <li
-                key={label}
-                aria-current={active ? "step" : undefined}
-                className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full border-2 px-2 text-[14px] font-bold md:justify-start md:gap-2 md:px-4 md:text-[15px] ${
-                  active ? "border-[#00A247] bg-[#00A247] text-[#000144]" : done ? "border-[#00A247] bg-white text-[#000144]" : "border-[#D5DAE3] bg-white text-[#46557A]"
-                }`}
-              >
-                <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-[13px] font-black ${active ? "bg-[#000144] text-white" : done ? "bg-[#00A247] text-[#000144]" : "bg-[#F3F5F8] text-[#46557A]"}`}>
-                  {done ? <Check aria-hidden="true" className="h-4 w-4" strokeWidth={3} /> : n}
-                </span>
-                {label}
-              </li>
-            );
-          })}
-        </ol>
-
-        {/* Step 1 — travelers */}
-        {step === 1 && (
-          <>
+        <>
             <section className={card} aria-labelledby="pv-id-title">
               <div className="flex flex-col gap-2">
                 <h2 id="pv-id-title" className={h2}>מי הנוסע/ת הראשי/ת?</h2>
@@ -1097,9 +1048,10 @@ const PurchaseV2 = () => {
                         <Plus aria-hidden="true" className="h-5 w-5" />
                         כן, יש עוד נוסעים
                       </button>
-                      <button type="button" onClick={goToSummary} className={btnPrimary}>
-                        <span>לא, רק אני</span>
-                        <ArrowIcon size={20} />
+                      <button type="button" onClick={goToHarel} disabled={redirecting} className={btnPrimary}>
+                        {redirecting && <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin" />}
+                        <span>לא, רק אני · להראל</span>
+                        {!redirecting && <ArrowIcon size={20} />}
                       </button>
                     </div>
                   </>
@@ -1189,92 +1141,30 @@ const PurchaseV2 = () => {
             )}
 
             {primary && showCompanions && (
-              <button type="button" onClick={goToSummary} className={btnPrimary}>
-                <span>{travelers.length === 1 ? "רק אני נוסע/ת, המשך" : `המשך עם ${travelers.length} נוסעים`}</span>
-                <ArrowIcon size={20} />
+              <button type="button" onClick={goToHarel} disabled={redirecting} className={btnPrimary}>
+                {redirecting && <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin" />}
+                <span>{travelers.length === 1 ? "רק אני נוסע/ת · להמשך בהראל" : `להמשך בהראל עם ${travelers.length} נוסעים`}</span>
+                {!redirecting && <ArrowIcon size={20} />}
               </button>
             )}
-          </>
-        )}
-
-        {/* Step 2 — summary + hand-off */}
-        {step === 2 && (
-          <section className={card} aria-labelledby="pv-summary-title">
-            <div className="flex flex-col gap-2">
-              <h2 id="pv-summary-title" className={h2}>הכול מוכן</h2>
-              <p className={lead}>בשלב הבא נעביר אתכם לאתר של הראל. שם בוחרים את תאריכי הנסיעה ואת הכיסוי, ומשלמים. פרטי הנוסעים כבר יהיו שם.</p>
-            </div>
-            {/* Rani 2026-12-10 "וגם פה תסדר את התצוגה יותר יפה": one tidy card per traveler - name, details grid, last time */}
-            <div className="flex flex-col gap-3">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="m-0 text-[18px] font-extrabold">{travelers.length === 1 ? "נוסע אחד" : `${travelers.length} נוסעים`}</h3>
-                <button type="button" onClick={() => setStep(1)} className={`${linkBtn} !self-center`}>עריכת הנוסעים</button>
-              </div>
-              <ul className="m-0 flex list-none flex-col gap-3 p-0">
-                {travelers.map((t, i) => {
-                  const ini = initialsOf(t.data);
-                  const facts = summaryFactsOf(t.data);
-                  const hasLast = showPartnerInfo && Boolean(priorById[t.key] || lastDiscount(t.key));
-                  return (
-                    <li key={t.key} className="flex flex-col gap-3 rounded-[20px] border-2 border-[#E3E7EE] p-4">
-                      <div className="flex items-center gap-3">
-                        <span
-                          aria-hidden="true"
-                          dir="ltr"
-                          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#000144] text-[15px] font-black tracking-wide text-white"
-                        >
-                          {ini || <UserRound className="h-5 w-5" />}
-                        </span>
-                        <span className="flex min-w-0 flex-1 flex-col">
-                          {t.source === "crm" || enName(t.data) ? (
-                            <TravName c={t.data} className="text-[19px] font-extrabold" />
-                          ) : (
-                            <span className="text-[19px] font-extrabold">נוסע/ת</span>
-                          )}
-                          <span className="text-[13px] font-semibold text-[#46557A]">{i === 0 ? "נוסע/ת ראשי/ת" : "נוסע/ת נוסף/ת"}</span>
-                        </span>
-                      </div>
-                      {facts.length > 0 && (
-                        <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-[14px] bg-[#F3F5F8] px-4 py-3 text-[15px]">
-                          {facts.map(([k, v]) => (
-                            <div key={k} className="flex min-w-0 flex-col">
-                              <dt className="text-[12px] font-semibold text-[#46557A]">{k}</dt>
-                              <dd className="m-0 truncate font-bold">{v}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                      )}
-                      {hasLast && <div className="border-t border-[#E3E7EE] pt-3">{badges(t.key)}</div>}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-            <button type="button" onClick={goToHarel} disabled={redirecting} className={btnPrimary}>
-              {redirecting ? <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin" /> : null}
-              <span>להמשך הרכישה בהראל</span>
-              {!redirecting && <ArrowIcon size={20} />}
-            </button>
-            {harelUrl && (
-              <p role="status" className="m-0 rounded-[16px] bg-[#EEF9F2] px-4 py-3 text-[15px] font-semibold text-[#2B6A43]">
-                הראל נפתח בלשונית חדשה. לא נפתח?{" "}
-                <a href={harelUrl} target="_blank" rel="noopener" className="font-bold text-[#000144] underline">
-                  לחצו כאן
-                </a>
-              </p>
+            {primary && (
+              <>
+                {harelUrl && (
+                  <p role="status" className="m-0 rounded-[16px] bg-[#EEF9F2] px-4 py-3 text-[15px] font-semibold text-[#2B6A43]">
+                    הראל נפתח בלשונית חדשה. לא נפתח?{" "}
+                    <a href={harelUrl} target="_blank" rel="noopener" className="font-bold text-[#000144] underline">
+                      לחצו כאן
+                    </a>
+                  </p>
+                )}
+                <p className="m-0 flex items-start gap-2 text-[14px] font-semibold text-[#46557A]">
+                  <ShieldCheck aria-hidden="true" className="h-5 w-5 shrink-0 text-[#008C3D]" />
+                  בהראל בוחרים תאריכים וכיסוי ומשלמים · פרטי הנוסעים כבר יהיו שם · מוקד 24/7 בעברית
+                </p>
+              </>
             )}
-            <p className="m-0 flex items-center gap-2 text-[14px] font-semibold text-[#46557A]">
-              <ShieldCheck aria-hidden="true" className="h-5 w-5 shrink-0 text-[#008C3D]" />
-              פוליסה של הראל · מוקד 24/7 בעברית
-            </p>
-          </section>
-        )}
+        </>
 
-        {step > 1 && (
-          <button type="button" onClick={() => setStep(1)} className={`${btnGhost} self-start`}>
-            חזרה
-          </button>
-        )}
         <p className="m-0 text-center text-[14px] font-semibold text-[#46557A]">
           מעדיפים שנחזור אליכם? <Link to="/contact" className="font-bold text-[#000144] underline">השאירו פרטים</Link> או{" "}
           <a href="tel:0732721111" className="font-bold text-[#000144] underline" dir="ltr">073-2721111</a>
