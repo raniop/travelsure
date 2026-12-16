@@ -42,6 +42,9 @@ type Source = "crm" | "manual";
 type Traveler = { key: string; source: Source; data: CustomerForm };
 
 const DEFAULT_AFF = "709";
+// Harel's purchase page takes up to 10 travelers (ophirbit harel/StepA.aspx maxPax)
+const MAX_TRAVELERS = 10;
+const MAX_TRAVELERS_NOTE = `אפשר עד ${MAX_TRAVELERS} נוסעים ברכישה אחת. לנוסעים נוספים עושים רכישה נפרדת.`;
 
 const EMPTY: CustomerForm = {
   id: "",
@@ -561,6 +564,8 @@ const PurchaseV2 = () => {
 
   const companions = [...familyOptions.filter((t) => familySelected.has(t.key)), ...extra];
   const travelers = primary ? [primary, ...companions] : [];
+  // Harel takes up to 10 travelers in one purchase (ophirbit StepA maxPax); Rani 2026-12-16 "עד 10 כמו בהראל"
+  const travelersFull = travelers.length >= MAX_TRAVELERS;
   const showCompanions = companionsOpen || companions.length > 0 || addingId !== null;
   useEffect(() => {
     setCompanionsOpen(false);
@@ -704,6 +709,10 @@ const PurchaseV2 = () => {
 
   const addTraveler = async () => {
     if (addingId === null) return;
+    if (travelersFull) {
+      setAddError(MAX_TRAVELERS_NOTE);
+      return;
+    }
     if (!isValidIsraeliId(addingId)) {
       setAddError("מספר תעודת הזהות לא תקין");
       return;
@@ -752,6 +761,7 @@ const PurchaseV2 = () => {
   // Rani 2026-12-10 "למה בעצם צריך את שלב הסיכום לפני מעבר להראל? זה סתם עוד שלב": one page - travelers, then straight to Harel
   // (the dates step went the same day: Harel asks for the dates anyway)
   const goToHarel = () => {
+    if (travelers.length > MAX_TRAVELERS) return;
     if (!validateTravelers()) return;
     setRedirecting(true);
     const url = buildHarelUrl({
@@ -1078,8 +1088,9 @@ const PurchaseV2 = () => {
                         key={t.key}
                         type="button"
                         aria-pressed={false}
+                        disabled={travelersFull}
                         onClick={() => setFamilySelected((prev) => new Set(prev).add(t.key))}
-                        className="flex min-h-[60px] cursor-pointer items-center gap-3 rounded-[18px] border-2 border-[#D5DAE3] bg-white px-4 text-start font-[inherit]"
+                        className="flex min-h-[60px] cursor-pointer items-center gap-3 rounded-[18px] border-2 border-[#D5DAE3] bg-white px-4 text-start font-[inherit] disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <span className="inline-flex h-7 w-7 shrink-0 rounded-full border-2 border-[#D5DAE3]" />
                         <span className="flex min-w-0 flex-col">
@@ -1093,7 +1104,11 @@ const PurchaseV2 = () => {
                   {extra.map((t) => companionRow(t, true))}
                 </div>
 
-                {addingId === null ? (
+                {travelersFull ? (
+                  <p role="status" className="m-0 rounded-[14px] bg-[#F3F5F8] px-4 py-3 text-[15px] font-semibold text-[#33405F]">
+                    {MAX_TRAVELERS_NOTE}
+                  </p>
+                ) : addingId === null ? (
                   <button type="button" onClick={() => setAddingId("")} className={`${btnGhost} self-start`}>
                     <Plus aria-hidden="true" className="h-5 w-5" />
                     הוספת נוסע אחר
