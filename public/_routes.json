@@ -47,7 +47,11 @@
     "/bbq",
     "/bbq/*",
     "/on-the-fire",
-    "/on-the-fire/*"
+    "/on-the-fire/*",
+    "/olamit",
+    "/olamit/*",
+    "/Olamit",
+    "/Olamit/*"
   ],
   "exclude": []
 }

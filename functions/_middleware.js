@@ -168,9 +168,15 @@ export function applyShareMeta(html, meta) {
   return out;
 }
 
+// Short address for the Olamit install page (Rani 2026-12-16). public/_redirects was ignored by Pages, so it is done here.
+const OLAMIT_INSTALL = "http://109.226.23.217/olamit2026/";
+
 export async function onRequest(context) {
-  const res = await context.next();
   const { request } = context;
+  if (new URL(request.url).pathname.replace(/\/+$/, "").toLowerCase() === "/olamit") {
+    return new Response(null, { status: 302, headers: { Location: OLAMIT_INSTALL, "Cache-Control": "no-store" } });
+  }
+  const res = await context.next();
   if (request.method !== "GET" || res.status !== 200) return res;
   if (!(res.headers.get("content-type") || "").includes("text/html")) return res;
 
