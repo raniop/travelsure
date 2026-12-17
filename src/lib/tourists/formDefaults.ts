@@ -119,6 +119,29 @@ export const periodDays = (from: string, to: string) => {
   return Math.round((b.getTime() - a.getTime()) / 86400000) + 1;
 };
 
+/** Harel sells the tourist policy at most 14 days before the arrival in Israel (Rani 2026-12-17). */
+export const TOURIST_MAX_DAYS_AHEAD = 14;
+
+const todayMidnight = () => {
+  const n = new Date();
+  return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+};
+
+/** True when the date is more than TOURIST_MAX_DAYS_AHEAD days from today (too early to buy). */
+export const tooEarlyToBuy = (value: string) => {
+  const d = parseDdMmYyyy(value);
+  if (!d) return false;
+  return Math.round((d.getTime() - todayMidnight().getTime()) / 86400000) > TOURIST_MAX_DAYS_AHEAD;
+};
+
+/** The first day the policy can be bought for this date (DD/MM/YYYY), or "" when the date is not valid. */
+export const purchaseOpensOn = (value: string) => {
+  const d = parseDdMmYyyy(value);
+  if (!d) return "";
+  const o = new Date(d.getFullYear(), d.getMonth(), d.getDate() - TOURIST_MAX_DAYS_AHEAD);
+  return `${String(o.getDate()).padStart(2, "0")}/${String(o.getMonth() + 1).padStart(2, "0")}/${o.getFullYear()}`;
+};
+
 export const travelerName = (t: Traveler) => [t.firstName, t.lastName].filter(Boolean).join(" ");
 
 export const travelerLabel = (t: Traveler) => {

@@ -22,6 +22,8 @@ import {
   isValidDateDdMmYyyy,
   isValidEmail,
   periodDays,
+  purchaseOpensOn,
+  tooEarlyToBuy,
   toEnglishOnly,
   toLatinName,
   isLatinName,
@@ -311,9 +313,11 @@ const Tourists = () => {
       }
       if (!t.gender) next[k("gender")] = "שדה חובה";
       if (!isValidDateDdMmYyyy(t.entryDate)) next[k("entryDate")] = "תאריך בפורמט DD/MM/YYYY";
+      else if (tooEarlyToBuy(t.entryDate)) next[k("entryDate")] = "אפשר לרכוש רק עד שבועיים לפני ההגעה לישראל";
       if (!t.visitPurpose.trim()) next[k("visitPurpose")] = "שדה חובה";
     }
     if (!isValidDateDdMmYyyy(form.insuranceFrom)) next.insuranceFrom = "תאריך בפורמט DD/MM/YYYY";
+    else if (tooEarlyToBuy(form.insuranceFrom)) next.insuranceFrom = "אפשר לרכוש רק עד שבועיים לפני ההגעה לישראל";
     if (!isValidDateDdMmYyyy(form.insuranceTo)) next.insuranceTo = "תאריך בפורמט DD/MM/YYYY";
     else if (isValidDateDdMmYyyy(form.insuranceFrom) && !periodDays(form.insuranceFrom, form.insuranceTo)) next.insuranceTo = "תאריך הסיום לפני תאריך ההתחלה";
     setErrors(next);
@@ -682,14 +686,22 @@ const Tourists = () => {
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="תקופת ביטוח מ־" required error={errors.insuranceFrom}>
+                  <Field label="תקופת ביטוח מ־" required error={errors.insuranceFrom} hint="אפשר לרכוש עד שבועיים לפני ההגעה לישראל">
                     {dateInput(form.insuranceFrom, (v) => setField("insuranceFrom", v), errors.insuranceFrom)}
                   </Field>
                   <Field label="תקופת ביטוח עד" required error={errors.insuranceTo}>
                     {dateInput(form.insuranceTo, (v) => setField("insuranceTo", v), errors.insuranceTo)}
                   </Field>
                 </div>
-                {days && (
+                {tooEarlyToBuy(form.insuranceFrom) && (
+                  <p role="alert" className="rounded-[14px] border-2 border-amber-300 bg-amber-50 px-4 py-3 text-[15px] font-bold text-[#000144]">
+                    {tr("אי אפשר לרכוש את הביטוח עדיין: הראל מאפשרת רכישה רק עד שבועיים לפני ההגעה לישראל. לביטוח שמתחיל ב־{date} אפשר יהיה לרכוש החל מ־{open}.", {
+                      date: form.insuranceFrom,
+                      open: purchaseOpensOn(form.insuranceFrom),
+                    })}
+                  </p>
+                )}
+                {days && !tooEarlyToBuy(form.insuranceFrom) && (
                   <p className="rounded-[14px] bg-[#E6F6EC] px-4 py-2.5 text-[14px] font-bold text-[#000144]">
                     {tr("{n} ימי ביטוח", { n: days })}
                     {days > 90 ? tr(" · אפשר לשלם ב־2 תשלומים") : ""}

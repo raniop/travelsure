@@ -451,6 +451,18 @@ const T: Record<string, [string, string]> = {
   "תאריך בפורמט DD/MM/YYYY": ["Date in DD/MM/YYYY format", "Дата в формате ДД/ММ/ГГГГ"],
   "הביטוח עד גיל 80": ["The insurance is up to age 80", "Страховка до 80 лет"],
   "תאריך הסיום לפני תאריך ההתחלה": ["The end date is before the start date", "Дата окончания раньше даты начала"],
+  "אפשר לרכוש רק עד שבועיים לפני ההגעה לישראל": [
+    "You can buy only up to two weeks before arriving in Israel",
+    "Купить можно не ранее чем за две недели до приезда в Израиль",
+  ],
+  "אפשר לרכוש עד שבועיים לפני ההגעה לישראל": [
+    "Can be bought up to two weeks before arriving in Israel",
+    "Можно купить не ранее чем за две недели до приезда в Израиль",
+  ],
+  "אי אפשר לרכוש את הביטוח עדיין: הראל מאפשרת רכישה רק עד שבועיים לפני ההגעה לישראל. לביטוח שמתחיל ב־{date} אפשר יהיה לרכוש החל מ־{open}.": [
+    "The insurance can't be bought yet: Harel sells it only up to two weeks before arriving in Israel. For insurance starting on {date}, you can buy it from {open}.",
+    "Страховку пока нельзя купить: «Харель» продаёт её не ранее чем за две недели до приезда в Израиль. Для страховки с {date} её можно будет купить с {open}.",
+  ],
   "אימייל לא תקין": ["Invalid email", "Неверный адрес эл. почты"],
   "יש לבחור ספק שירות": ["Please choose a service provider", "Выберите медицинского провайдера"],
   "יש לענות כן/לא לכל מבוטח": ["Please answer Yes/No for each insured", "Ответьте Да/Нет для каждого застрахованного"],
